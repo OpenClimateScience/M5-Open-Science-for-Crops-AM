@@ -1,0 +1,665 @@
+<<<SEG c0 markdown>>>
+<!-- EN
+# M5.2 - Creating a Reproducible Research Environment
+
+*Part of:* [**Open Climate Science for Crops & Crop Conditions**](https://github.com/OpenClimateScience/M5-Open-Science-for-Crops)
+-->
+# M5.2 - ሊደገም የሚችል የምርምር አካባቢ መፍጠር
+
+*የሞጁሉ አካል፦* [**ክፍት የአየር ንብረት ሳይንስ ለሰብሎችና ለሰብል ሁኔታዎች**](https://github.com/OpenClimateScience/M5-Open-Science-for-Crops)
+
+<<<SEG c1 markdown>>>
+<!-- EN
+**In this lesson, we'll introduce two new tools for creating and managing reproducible research environments:**
+
+- **Pixi** is a package manager that can install and update Python packages and other parts of your software environment. It's an alternative to `pip`, which can only manage Python packages.
+- **Snakemake** is a tool for writing software tasks and executing them using simple, one-line instructions.
+
+**Together, Pixi and Snakemake will allow us to easily re-create a research software environment, installing all the necessary dependencies and executing our workflow using a small number of simple commands.**
+-->
+**በዚህ ትምህርት፣ ሊደገሙ የሚችሉ የምርምር አካባቢዎችን ለመፍጠርና ለማስተዳደር የሚያገለግሉ ሁለት አዳዲስ መሣሪያዎችን እናስተዋውቃለን፦**
+
+- **Pixi** የPython ፓኬጆችንና ሌሎች የሶፍትዌር አካባቢዎን (software environment) ክፍሎች መጫንና ማዘመን የሚችል የፓኬጅ አስተዳዳሪ (package manager) ነው። የPython ፓኬጆችን ብቻ ማስተዳደር ለሚችለው ለ`pip` አማራጭ ነው።
+- **Snakemake** የሶፍትዌር ሥራዎችን (tasks) ለመጻፍና ቀላል፣ ባለ አንድ መስመር ትዕዛዞችን በመጠቀም ለማስኬድ የሚያገለግል መሣሪያ ነው።
+
+**Pixi እና Snakemake በጋራ ሆነው የምርምር ሶፍትዌር አካባቢን በቀላሉ መልሰን እንድንፈጥር ያስችሉናል፦ ጥቂት ቀላል ትዕዛዞችን ብቻ በመጠቀም አስፈላጊ የሆኑትን ጥገኛ ሶፍትዌሮች (dependencies) በሙሉ መጫንና የሥራ ሂደታችንን (workflow) ማስኬድ እንችላለን።**
+
+<<<SEG c2 markdown>>>
+<!-- EN
+## Command-line tools
+
+**At this point, you're probably very experienced with using the command-line tools on your computer!** You'll see fewer hints in this lesson, but don't forget: to run commands like `cd`, `pixi`, or `snakemake` in this lesson...
+
+#### &#x1FA9F; Windows
+
+**On Windows, you'll want to run these commands in the PowerShell or Command Prompt.**
+
+#### &#x1F34E; &#x1F427; Mac OS/X or GNU/Linux
+
+**On Mac OS/X or GNU/Linux, you'll want to run these commands in the Terminal.**
+-->
+## የትዕዛዝ መስመር መሣሪያዎች
+
+**በዚህ ደረጃ በኮምፒውተርዎ ላይ የትዕዛዝ መስመር (command-line) መሣሪያዎችን በመጠቀም ብዙ ልምድ አካብተው ይሆናል!** በዚህ ትምህርት የሚሰጡት ፍንጮች ያነሱ ይሆናሉ፤ ነገር ግን አይርሱ፦ በዚህ ትምህርት እንደ `cd`፣ `pixi` ወይም `snakemake` ያሉ ትዕዛዞችን ለማስኬድ...
+
+#### &#x1FA9F; Windows
+
+**በWindows ላይ እነዚህን ትዕዛዞች በPowerShell ወይም በCommand Prompt ውስጥ ማስኬድ ይኖርብዎታል።**
+
+#### &#x1F34E; &#x1F427; Mac OS/X ወይም GNU/Linux
+
+**በMac OS/X ወይም GNU/Linux ላይ እነዚህን ትዕዛዞች በTerminal ውስጥ ማስኬድ ይኖርብዎታል።**
+
+<<<SEG c3 markdown>>>
+<!-- EN
+---
+
+## Getting started with Pixi
+
+To install Pixi and the `pixi` command line tool:
+
+#### &#x1FA9F; Windows
+
+[For Windows, see the instructions on their website.](https://pixi.sh/latest/installation/)
+
+#### &#x1F34E; &#x1F427; Mac OS/X or GNU/Linux
+
+```sh
+# If you have curl installed:
+curl -fsSL https://pixi.sh/install.sh | sh
+
+# Otherwise:
+wget -qO- https://pixi.sh/install.sh | sh
+```
+
+Note: In general, you should be suspicious of a command that runs a shell script from the internet! [See the Pixi website for yourself, where you can preview the shell script, if you want to verify its source.](https://pixi.sh/latest/installation/)
+-->
+---
+
+## Pixiን መጠቀም መጀመር
+
+Pixiን እና የ`pixi` የትዕዛዝ መስመር መሣሪያን ለመጫን፦
+
+#### &#x1FA9F; Windows
+
+[ለWindows በድረ-ገጻቸው ላይ ያለውን መመሪያ ይመልከቱ።](https://pixi.sh/latest/installation/)
+
+#### &#x1F34E; &#x1F427; Mac OS/X ወይም GNU/Linux
+
+```sh
+# If you have curl installed:
+curl -fsSL https://pixi.sh/install.sh | sh
+
+# Otherwise:
+wget -qO- https://pixi.sh/install.sh | sh
+```
+
+ማሳሰቢያ፦ በአጠቃላይ ከኢንተርኔት ላይ የሼል ስክሪፕት (shell script) የሚያስኬድን ትዕዛዝ በጥርጣሬ ሊመለከቱት ይገባል! [ምንጩን ማረጋገጥ ከፈለጉ፣ የሼል ስክሪፕቱን አስቀድመው ማየት የሚችሉበትን የPixi ድረ-ገጽ ራስዎ ይመልከቱ።](https://pixi.sh/latest/installation/)
+
+<<<SEG c4 markdown>>>
+<!-- EN
+### Creating an environment with Pixi
+
+To begin with, we need to create an environment with Pixi. This is similar to [what we did in Module 3](https://github.com/OpenClimateScience/M3-Open-Science-for-Water-Resources/blob/main/notebooks/01_Creating_a_Research_Software_Environment.ipynb), creating a virtual environment with `virtualenv`.
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; All Operating Systems
+
+```sh
+# Go to the directory we want to work in
+cd demo-M3-project
+
+pixi init
+```
+
+When we execute `pixi init` with no further arguments, this creates an environment that has the name of our current directory. If we wanted to create a new directory, with the name of our environment, we could instead write: `pixi init name` where `name` is the name of the environment.
+
+**What happened?** There's now a file called `pixi.toml` in this directory. This file should look something like:
+
+```toml
+[workspace]
+authors = ["K. Arthur Endsley <arthur.endsley@ntsg.umt.edu>"]
+channels = ["conda-forge"]
+name = "demo-M5-project"
+platforms = ["linux-64"]
+version = "0.1.0"
+
+[tasks]
+
+[dependencies]
+```
+
+This example is from my computer. The information in `authors` came from my Git installation, because I used `git config` to make sure Git knows my name and the e-mail address I use for my Github account. So, don't be alarmed if you see some personal information in this file!
+-->
+### በPixi አካባቢ መፍጠር
+
+ለመጀመር በPixi አካባቢ (environment) መፍጠር አለብን። ይህም [በሞጁል 3 ካደረግነው](https://github.com/OpenClimateScience/M3-Open-Science-for-Water-Resources/blob/main/notebooks/01_Creating_a_Research_Software_Environment.ipynb) ጋር ይመሳሰላል፤ በዚያ ጊዜ በ`virtualenv` ምናባዊ አካባቢ (virtual environment) ፈጥረን ነበር።
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; ለሁሉም ኦፐሬቲንግ ሲስተሞች
+
+```sh
+# Go to the directory we want to work in
+cd demo-M3-project
+
+pixi init
+```
+
+`pixi init`ን ያለ ተጨማሪ አርጉመንት (argument) ስናስኬድ፣ የአሁኑን ፎልደራችንን ስም የያዘ አካባቢ ይፈጥራል። በምትኩ የአካባቢያችንን ስም የያዘ አዲስ ፎልደር መፍጠር ብንፈልግ `pixi init name` ብለን መጻፍ እንችላለን፤ እዚህ ላይ `name` የአካባቢው ስም ነው።
+
+**ምን ተፈጠረ?** አሁን በዚህ ፎልደር ውስጥ `pixi.toml` የተባለ ፋይል አለ። ይህ ፋይል የሚከተለውን የሚመስል ይዘት ሊኖረው ይገባል፦
+
+```toml
+[workspace]
+authors = ["K. Arthur Endsley <arthur.endsley@ntsg.umt.edu>"]
+channels = ["conda-forge"]
+name = "demo-M5-project"
+platforms = ["linux-64"]
+version = "0.1.0"
+
+[tasks]
+
+[dependencies]
+```
+
+ይህ ምሳሌ ከእኔ ኮምፒውተር የተወሰደ ነው። በ`authors` ውስጥ ያለው መረጃ የመጣው በኮምፒውተሬ ላይ ከተጫነው Git ነው፤ ምክንያቱም Git ስሜንና ለGithub መለያዬ (account) የምጠቀምበትን የኢሜይል አድራሻ እንዲያውቅ `git config`ን ተጠቅሜ ነበር። ስለዚህ በዚህ ፋይል ውስጥ አንዳንድ የግል መረጃዎችን ቢያዩ አይደንግጡ!
+
+<<<SEG c5 markdown>>>
+<!-- EN
+### Compatibility with `pyproject.toml`
+
+Pixi has its own format for `pixi.toml`, though it may resemble the `pyproject.toml` file we saw in Module 4. If you want Pixi to use the `pyproject.toml` format, you can add the argument `--format pyproject`. For example:
+
+```sh
+pixi init --format pyproject
+```
+-->
+### ከ`pyproject.toml` ጋር ያለው ተኳኋኝነት
+
+Pixi ለ`pixi.toml` የራሱ የሆነ ቅርጸት አለው፤ ይህ ቅርጸት በሞጁል 4 ካየነው የ`pyproject.toml` ፋይል ጋር ሊመሳሰል ይችላል። Pixi የ`pyproject.toml` ቅርጸትን እንዲጠቀም ከፈለጉ `--format pyproject` የሚለውን አርጉመንት መጨመር ይችላሉ። ለምሳሌ፦
+
+```sh
+pixi init --format pyproject
+```
+
+<<<SEG c6 markdown>>>
+<!-- EN
+### Activating our virtual environment
+
+Because we want to do some further work setting up our environment, we need to activate the virtual environment. The command for this is `pixi shell`, because "shell" is another name for the command-line interface to our operating system.
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; All Operating Systems
+
+```sh
+pixi shell
+```
+-->
+### ምናባዊ አካባቢያችንን ማንቃት (activate)
+
+አካባቢያችንን የማዋቀሩን ሥራ መቀጠል ስለምንፈልግ ምናባዊ አካባቢውን ማንቃት አለብን። ለዚህ የሚያገለግለው ትዕዛዝ `pixi shell` ነው፤ ምክንያቱም «shell» (ሼል) ለኦፐሬቲንግ ሲስተማችን የትዕዛዝ መስመር በይነገጽ (command-line interface) ሌላ መጠሪያ ነው።
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; ለሁሉም ኦፐሬቲንግ ሲስተሞች
+
+```sh
+pixi shell
+```
+
+<<<SEG c7 markdown>>>
+<!-- EN
+### Adding software dependencies with Pixi
+
+Let's see how we can use `pixi` to manage software dependencies. Previously, we used `pip` to install Python packages. `pixi` can manage more than just Python packages; it can manage entire software platforms like the Python interpreter itself! 
+
+As an example, let's tell `pixi` that we want to include Python in our project.
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; All Operating Systems
+
+```sh
+pixi add python
+```
+
+This not only installs the Python interpreter. It tells `pixi` that some of the future things we might `add` will be Python modules and that it should look in certain places (like the Python Package Index or PyPI) to find those things.
+
+How do we install Python packages? It's the same command!
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; All Operating Systems
+
+```sh
+# Install the numpy package for Python
+pixi add numpy
+```
+
+You'll see a few progress bars appear as `pixi` identifies what package we're asking it to install, determines the latest version (since we didn't specify a version), downloads the package, determines the dependencies of this new package and installs those, and ultimately installs the package. This is just as expected, but let's take a look at that `pixi.toml` file again. You should see that the `[dependencies]` section has been updated:
+
+```toml
+[dependencies]
+numpy = ">=2.3.5,<3"
+```
+
+You may have noticed that, in addition to the `pixi.toml` file, there is also a `pixi.lock` file. [You can read more about this file here,](https://pixi.sh/latest/workspace/lockfile/) but we won't discuss it because we don't need to understand how it works in order to manage our environment in a reproducible way. All the information we need is contained in the `pixi.toml` file.
+-->
+### በPixi ጥገኛ ሶፍትዌሮችን (dependencies) መጨመር
+
+ጥገኛ ሶፍትዌሮችን ለማስተዳደር `pixi`ን እንዴት መጠቀም እንደምንችል እንመልከት። ከዚህ ቀደም የPython ፓኬጆችን ለመጫን `pip`ን ተጠቅመን ነበር። `pixi` ግን ከPython ፓኬጆች በላይ ማስተዳደር ይችላል፤ እንደ Python ኢንተርፕሪተር (interpreter) ያሉ ሙሉ የሶፍትዌር መድረኮችን ጭምር ማስተዳደር ይችላል!
+
+ለምሳሌ፣ በፕሮጀክታችን ውስጥ Pythonን ማካተት እንደምንፈልግ ለ`pixi` እንንገረው።
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; ለሁሉም ኦፐሬቲንግ ሲስተሞች
+
+```sh
+pixi add python
+```
+
+ይህ ትዕዛዝ የPython ኢንተርፕሪተርን መጫን ብቻ አይደለም። ወደፊት ከምንጨምራቸው (`add` ከምናደርጋቸው) ነገሮች አንዳንዶቹ የPython ሞጁሎች እንደሚሆኑ፣ እነዚህንም ለማግኘት በተወሰኑ ቦታዎች (ለምሳሌ በPython Package Index ወይም PyPI) መፈለግ እንዳለበት ለ`pixi` ይነግረዋል።
+
+የPython ፓኬጆችን እንዴት እንጭናለን? ትዕዛዙ ያው ነው!
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; ለሁሉም ኦፐሬቲንግ ሲስተሞች
+
+```sh
+# Install the numpy package for Python
+pixi add numpy
+```
+
+`pixi` የትኛውን ፓኬጅ እንዲጭን እንደጠየቅነው ሲለይ፣ የቅርብ ጊዜውን ስሪት ሲወስን (ስሪት ስላልገለጽን)፣ ፓኬጁን ሲያወርድ፣ የአዲሱን ፓኬጅ ጥገኛዎች ለይቶ ሲጭናቸው እና በመጨረሻም ፓኬጁን ራሱን ሲጭን ጥቂት የሂደት አመልካቾች (progress bars) ሲታዩ ያስተውላሉ። ይህ የሚጠበቅ ነው፤ ነገር ግን የ`pixi.toml` ፋይሉን እንደገና እንመልከት። የ`[dependencies]` ክፍል መዘመኑን ማየት አለብዎት፦
+
+```toml
+[dependencies]
+numpy = ">=2.3.5,<3"
+```
+
+ከ`pixi.toml` ፋይል በተጨማሪ `pixi.lock` የተባለ ፋይልም መኖሩን አስተውለው ይሆናል። [ስለዚህ ፋይል እዚህ የበለጠ ማንበብ ይችላሉ፤](https://pixi.sh/latest/workspace/lockfile/) እኛ ግን አናብራራውም፤ ምክንያቱም አካባቢያችንን ሊደገም በሚችል መንገድ ለማስተዳደር ይህ ፋይል እንዴት እንደሚሠራ መረዳት አያስፈልገንም። የሚያስፈልገን መረጃ በሙሉ በ`pixi.toml` ፋይል ውስጥ ይገኛል።
+
+<<<SEG c8 markdown>>>
+<!-- EN
+---
+
+## Managing version conflicts
+
+A good package manager needs to be able to handle conflicts between different packages and between different versions of their dependencies. [In Module 3, we discussed how our research project might become dependent on a specific version of a software dependency.](https://github.com/OpenClimateScience/M3-Open-Science-for-Water-Resources/blob/main/notebooks/01_Creating_a_Research_Software_Environment.ipynb) When our project depends on specific versions of one or more packages, that can conflict with the requirements of another one of our software dependencies.
+
+For this project, we need to make sure we're using a version of `numpy` that is *less than* version 2.0. The latest version of `numpy` prior to the version 2.0 release is `1.26.3`. This version of `numpy`, `1.26.3`, has its own software dependencies. Most importantly, `numpy` requires Python, and version `1.26.3` was created to work only with certain versions of Python. **How can we make sure we install both the right version of `numpy` *and* the right version of Python?**
+
+`pixi` and many other package managers handles these situations seamlessly. However, in order to make sure `pixi` has all the required information about potential version conflicts, **we need to tell `pixi` to install all the packages with potential conflicts at the same time.** In this example, that means telling it to install both Python but also a version of `numpy` that is *less than version 2.0.*
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; All Operating Systems
+
+```sh
+pixi add python "numpy<2"
+```
+-->
+---
+
+## የስሪት ግጭቶችን ማስተዳደር
+
+ጥሩ የፓኬጅ አስተዳዳሪ በተለያዩ ፓኬጆች መካከል፣ እንዲሁም በጥገኛዎቻቸው የተለያዩ ስሪቶች መካከል የሚፈጠሩ ግጭቶችን ማስተናገድ መቻል አለበት። [በሞጁል 3፣ የምርምር ፕሮጀክታችን በአንድ የተወሰነ የጥገኛ ሶፍትዌር ስሪት ላይ እንዴት ጥገኛ ሊሆን እንደሚችል ተወያይተናል።](https://github.com/OpenClimateScience/M3-Open-Science-for-Water-Resources/blob/main/notebooks/01_Creating_a_Research_Software_Environment.ipynb) ፕሮጀክታችን በአንድ ወይም ከዚያ በላይ ፓኬጆች የተወሰኑ ስሪቶች ላይ ሲመሠረት፣ ይህ ከሌላ ጥገኛ ሶፍትዌራችን መስፈርቶች ጋር ሊጋጭ ይችላል።
+
+ለዚህ ፕሮጀክት ከስሪት 2.0 *ያነሰ* የ`numpy` ስሪት መጠቀማችንን ማረጋገጥ አለብን። ስሪት 2.0 ከመለቀቁ በፊት የወጣው የመጨረሻው የ`numpy` ስሪት `1.26.3` ነው። ይህ የ`numpy` ስሪት፣ `1.26.3`፣ የራሱ የሆኑ ጥገኛ ሶፍትዌሮች አሉት። ከሁሉም በላይ ደግሞ `numpy` Pythonን ይፈልጋል፤ ስሪት `1.26.3` የተዘጋጀውም ከተወሰኑ የPython ስሪቶች ጋር ብቻ እንዲሠራ ነው። **ትክክለኛውን የ`numpy` ስሪት *እና* ትክክለኛውን የPython ስሪት በአንድ ላይ መጫናችንን እንዴት ማረጋገጥ እንችላለን?**
+
+`pixi` እና ሌሎች ብዙ የፓኬጅ አስተዳዳሪዎች እንደዚህ ያሉ ሁኔታዎችን ያለችግር ያስተናግዳሉ። ነገር ግን ሊፈጠሩ ስለሚችሉ የስሪት ግጭቶች `pixi` የሚያስፈልገውን መረጃ በሙሉ እንዲያገኝ፣ **ግጭት ሊፈጠርባቸው የሚችሉትን ፓኬጆች በሙሉ በአንድ ጊዜ እንዲጭን ለ`pixi` መንገር አለብን።** በዚህ ምሳሌ፣ ይህ ማለት Pythonን እና ከስሪት 2.0 *ያነሰ* የ`numpy` ስሪትን በአንድ ላይ እንዲጭን መንገር ማለት ነው።
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; ለሁሉም ኦፐሬቲንግ ሲስተሞች
+
+```sh
+pixi add python "numpy<2"
+```
+
+<<<SEG c9 markdown>>>
+<!-- EN
+### &#x1F449; Automatic environment configuration 
+
+**But wait! Pixi is supposed to make it easy to set up your environment? Why are we manually installing each package?** Right now, we're learning how to use Pixi for the first time. But, if you're having difficulties or want to skip ahead, note that there is already a `pixi.toml` file in this repository. You can set up your environment automatically, based on an existing `pixi.toml` file, by executing:
+```sh
+# Must be in the directory of the pixi.toml file
+pixi install
+```
+
+If you choose to use `pixi install`, you should at least read through the rest of this lesson to gain an understanding of how Pixi works.
+-->
+### &#x1F449; አካባቢን በራስ-ሰር ማዋቀር
+
+**ቆይ! Pixi አካባቢን ማዋቀርን ቀላል ያደርጋል ተብሎ አልነበረም? ታዲያ እያንዳንዱን ፓኬጅ በእጅ የምንጭነው ለምንድን ነው?** አሁን Pixiን ለመጀመሪያ ጊዜ መጠቀም እየተማርን ነው። ነገር ግን ችግር ካጋጠመዎት ወይም ወደፊት መዝለል ከፈለጉ፣ በዚህ ሪፖዚተሪ (repository) ውስጥ `pixi.toml` ፋይል ቀድሞውኑ እንዳለ ልብ ይበሉ። ባለው የ`pixi.toml` ፋይል ላይ በመመሥረት አካባቢዎን በራስ-ሰር ለማዋቀር የሚከተለውን ያስኪዱ፦
+```sh
+# Must be in the directory of the pixi.toml file
+pixi install
+```
+
+`pixi install`ን ለመጠቀም ከመረጡ፣ Pixi እንዴት እንደሚሠራ ለመረዳት ቢያንስ የቀረውን የዚህን ትምህርት ክፍል ማንበብ ይኖርብዎታል።
+
+<<<SEG c10 markdown>>>
+<!-- EN
+### Installing the remaining dependencies
+
+**Let's go ahead and install the remaining dependencies we'll need for this lesson.**
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; All Operating Systems
+
+```sh
+pixi add earthaccess netcdf4 h5py matplotlib pyproj py4eos rasterio rioxarray shapely xarray notebook
+```
+
+**You may have encountered the following error:**
+
+```
+Error:   × failed to solve requirements of environment...
+  ├─▶   × failed to solve the environment
+  │   
+  ╰─▶ Cannot solve the request because of: No candidates were found for py4eos *.
+```
+
+This happens with some packages that are available in the Python Packaging Index (PyPI) but weren't automatically found. This is often because they aren't indexed by `conda`. To make sure that `pixi` checks PyPI, we need to add the `--pypi` argument:
+
+```sh
+pixi add --pypi py4eos
+```
+
+#### &#x1F6A9; <span style="color:red">Pay Attention</red>
+
+**Because there was an error with our original `pixi add` command, none of those other packages (other than `py4eos`) were installed.** We must use `pixi add` again to install the remaining dependencies.
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; All Operating Systems
+
+```sh
+pixi add earthaccess netcdf4 h5py matplotlib pyproj rasterio rioxarray xarray shapely notebook
+```
+-->
+### የቀሩትን ጥገኛ ሶፍትዌሮች መጫን
+
+**ለዚህ ትምህርት የሚያስፈልጉንን የቀሩትን ጥገኛ ሶፍትዌሮች እንጫን።**
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; ለሁሉም ኦፐሬቲንግ ሲስተሞች
+
+```sh
+pixi add earthaccess netcdf4 h5py matplotlib pyproj py4eos rasterio rioxarray shapely xarray notebook
+```
+
+**የሚከተለው ስህተት አጋጥሞዎት ሊሆን ይችላል፦**
+
+```
+Error:   × failed to solve requirements of environment...
+  ├─▶   × failed to solve the environment
+  │   
+  ╰─▶ Cannot solve the request because of: No candidates were found for py4eos *.
+```
+
+ይህ የሚከሰተው በPython Packaging Index (PyPI) ውስጥ የሚገኙ ቢሆኑም በራስ-ሰር ያልተገኙ አንዳንድ ፓኬጆች ሲኖሩ ነው። ብዙውን ጊዜ ምክንያቱ እነዚህ ፓኬጆች በ`conda` ማውጫ ውስጥ አለመመዝገባቸው ነው። `pixi` PyPIን መፈተሹን ለማረጋገጥ `--pypi` የሚለውን አርጉመንት መጨመር አለብን፦
+
+```sh
+pixi add --pypi py4eos
+```
+
+#### &#x1F6A9; <span style="color:red">ልብ ይበሉ</red>
+
+**የመጀመሪያው የ`pixi add` ትዕዛዛችን ስህተት ስላጋጠመው፣ ከ`py4eos` ውጭ ያሉት ሌሎቹ ፓኬጆች አንዳቸውም አልተጫኑም።** የቀሩትን ጥገኛ ሶፍትዌሮች ለመጫን `pixi add`ን እንደገና መጠቀም አለብን።
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; ለሁሉም ኦፐሬቲንግ ሲስተሞች
+
+```sh
+pixi add earthaccess netcdf4 h5py matplotlib pyproj rasterio rioxarray xarray shapely notebook
+```
+
+<<<SEG c11 markdown>>>
+<!-- EN
+---
+
+## Documenting your environment
+
+We've setup our Python environment and installed all the software dependencies we'll need. Great! But how might we make this easier to reproduce?
+
+- **If we needed to start working on the same project but on a different computer, we'd have to run all these commands again!**
+- **If someone else wants to reproduce our work or contribute to our project, we'd want to make sure they set up their computer in the same way.**
+
+The `pixi.toml` file is a complete description of the environment we just created. If you look inside the file, you'll see it's automatically updated with the dependencies we just installed:
+
+```
+[dependencies]
+python = ">=3.12.12,<3.13"
+numpy = "<2"
+earthaccess = ">=0.15.1,<0.16"
+netcdf4 = ">=1.7.3,<2"
+h5py = ">=3.15.1,<4"
+matplotlib = ">=3.10.8,<4"
+pyproj = ">=3.7.2,<4"
+rasterio = ">=1.4.4,<2"
+rioxarray = ">=0.20.0,<0.21"
+xarray = ">=2025.12.0,<2026"
+notebook = ">=7.5.1,<8"
+shapely = ">=2.1.2,<3"
+
+[pypi-dependencies]
+py4eos = ">=0.5.0, <0.6"
+```
+
+However, if you are working with someone who doesn't have `pixi` installed, and doesn't want to install it, they won't be able to use your `pixi.toml` file. If they're using `mamba` or `conda`, however, you can send them a `conda` YAML file:
+
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; All Operating Systems
+
+```sh
+pixi workspace export conda-environment
+```
+
+
+#### &#x1F34E; &#x1F427; Mac OS/X and GNU/Linux
+
+On Mac OS/X and GNU/Linux, you can write this output to a file:
+
+```sh
+pixi workspace export conda-environment > environment.yaml
+```
+
+**The `environment.yaml` file can now be shared with anyone who wants to re-create your software environment.**
+-->
+---
+
+## አካባቢዎን በሰነድ መግለጽ
+
+የPython አካባቢያችንን አዋቅረን የሚያስፈልጉንን ጥገኛ ሶፍትዌሮች በሙሉ ጭነናል። በጣም ጥሩ! ነገር ግን ይህንን አካባቢ በቀላሉ መልሶ መፍጠር እንዲቻል ምን ማድረግ እንችላለን?
+
+- **በዚሁ ፕሮጀክት ላይ በሌላ ኮምፒውተር መሥራት ብንጀምር፣ እነዚህን ሁሉ ትዕዛዞች እንደገና ማስኬድ ይኖርብናል!**
+- **ሌላ ሰው ሥራችንን መድገም ወይም ለፕሮጀክታችን አስተዋጽኦ ማድረግ ከፈለገ፣ ኮምፒውተሩን በተመሳሳይ መንገድ ማዋቀሩን ማረጋገጥ እንፈልጋለን።**
+
+የ`pixi.toml` ፋይል አሁን የፈጠርነውን አካባቢ ሙሉ በሙሉ ይገልጻል። ፋይሉን ከፍተው ቢመለከቱ፣ አሁን በጫንናቸው ጥገኛ ሶፍትዌሮች በራስ-ሰር መዘመኑን ያያሉ፦
+
+```
+[dependencies]
+python = ">=3.12.12,<3.13"
+numpy = "<2"
+earthaccess = ">=0.15.1,<0.16"
+netcdf4 = ">=1.7.3,<2"
+h5py = ">=3.15.1,<4"
+matplotlib = ">=3.10.8,<4"
+pyproj = ">=3.7.2,<4"
+rasterio = ">=1.4.4,<2"
+rioxarray = ">=0.20.0,<0.21"
+xarray = ">=2025.12.0,<2026"
+notebook = ">=7.5.1,<8"
+shapely = ">=2.1.2,<3"
+
+[pypi-dependencies]
+py4eos = ">=0.5.0, <0.6"
+```
+
+ነገር ግን `pixi`ን ካልጫነና መጫንም ከማይፈልግ ሰው ጋር እየሠሩ ከሆነ፣ ያ ሰው የእርስዎን `pixi.toml` ፋይል መጠቀም አይችልም። ሆኖም ያ ሰው `mamba` ወይም `conda`ን የሚጠቀም ከሆነ፣ የ`conda` YAML ፋይል ሊልኩለት ይችላሉ፦
+
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; ለሁሉም ኦፐሬቲንግ ሲስተሞች
+
+```sh
+pixi workspace export conda-environment
+```
+
+
+#### &#x1F34E; &#x1F427; Mac OS/X እና GNU/Linux
+
+በMac OS/X እና GNU/Linux ላይ ይህንን ውጤት ወደ ፋይል መጻፍ ይችላሉ፦
+
+```sh
+pixi workspace export conda-environment > environment.yaml
+```
+
+**አሁን የ`environment.yaml` ፋይልን የሶፍትዌር አካባቢዎን መልሶ መፍጠር ለሚፈልግ ለማንኛውም ሰው ማጋራት ይችላሉ።**
+
+<<<SEG c12 markdown>>>
+<!-- EN
+---
+
+## Getting started with Snakemake
+
+So far, we have a package manager, `pixi`, that is similar in its capabilities to `pip`, the package manager we used before. We can now install Python packages and create a snapshot of our environment that can be re-used and shared, ensuring that the computational environment can be re-created on another computer.
+
+**But that's only half of the problem of reproducibility.** We still need an easy way for someone to reproduce the *workflows* we'll be creating; a way for someone to not just install the same software environment but run the same programs *in the same way* that we did.
+
+One of the early tools created to solve this kind of problem was called `make`. The `make` program allowed users to run an entire sequence of complex workflows using commands as simple as `make install` or `make results.csv`.
+
+**In this lesson, we'll use a tool similar to `make` called [Snakemake (link)](https://snakemake.github.io/).** To install Snakemake using `pixi`:
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; All Operating Systems
+
+```sh
+pixi add --pypi Snakemake
+```
+-->
+---
+
+## Snakemakeን መጠቀም መጀመር
+
+እስካሁን ድረስ `pixi` የተባለ የፓኬጅ አስተዳዳሪ አለን፤ ችሎታው ቀደም ብለን ከተጠቀምንበት የፓኬጅ አስተዳዳሪ ከ`pip` ጋር ይመሳሰላል። አሁን የPython ፓኬጆችን መጫን እና በድጋሚ ጥቅም ላይ ሊውልና ሊጋራ የሚችል የአካባቢያችንን ቅጽበታዊ ቅጂ (snapshot) መፍጠር እንችላለን፤ ይህም የኮምፒውቴሽን አካባቢው በሌላ ኮምፒውተር ላይ መልሶ ሊፈጠር እንደሚችል ያረጋግጣል።
+
+**ነገር ግን ይህ ሊደገም የመቻል ባሕርይን (reproducibility) ለማረጋገጥ ከሚያስፈልገው ግማሹ ብቻ ነው።** ሌሎች ሰዎች የምንፈጥራቸውን *የሥራ ሂደቶች* የሚደግሙበት ቀላል መንገድ አሁንም ያስፈልገናል፤ ማለትም አንድ ሰው ተመሳሳዩን የሶፍትዌር አካባቢ መጫን ብቻ ሳይሆን ተመሳሳዮቹን ፕሮግራሞች እኛ ባስኬድንበት *በዚያው መንገድ* ማስኬድ የሚችልበት ዘዴ።
+
+ይህን ዓይነቱን ችግር ለመፍታት ቀድመው ከተፈጠሩት መሣሪያዎች አንዱ `make` ይባላል። የ`make` ፕሮግራም ተጠቃሚዎች እንደ `make install` ወይም `make results.csv` ባሉ ቀላል ትዕዛዞች ውስብስብ የሆኑ ተከታታይ የሥራ ሂደቶችን በሙሉ እንዲያስኬዱ ያስችላቸው ነበር።
+
+**በዚህ ትምህርት ከ`make` ጋር የሚመሳሰል [Snakemake (ሊንክ)](https://snakemake.github.io/) የተባለ መሣሪያ እንጠቀማለን።** Snakemakeን በ`pixi` ለመጫን፦
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; ለሁሉም ኦፐሬቲንግ ሲስተሞች
+
+```sh
+pixi add --pypi Snakemake
+```
+
+<<<SEG c13 markdown>>>
+<!-- EN
+### Making rules
+
+**Snakemake automates tasks, like scientific workflows.** Every task is defined by a **rule,** often with required input files and output files specified.
+
+As in Python `for` loops or function definitions, rules involve a keyword followed by a colon, `:`, and a code block. The Snakemake syntax is actually just an extension of the Python language.
+
+A very simple example of a rule might look the following:
+
+```
+# Snakefile
+rule greeting:
+    shell: "echo Hello, world!"
+```
+
+- Instead of a `def` keyword or the `for` statement, as in a Python program, we use the `rule` statement to name a new rule.
+- The indented code block, following the colon, is where we put everything related to this rule.
+- The `shell` attribute of a rule is where we would write the command that should be issued on the command line in order to satisfy the rule (i.e., execute the task). In this example, we want the command `echo Hello, world!` to be issued to the command line.
+
+**Open a text editor and put the rule (above) into a plain-text file called `Snakefile`** (with no file extension). We can execute this rule by issuing the following command:
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; All Operating Systems
+
+```sh
+snakemake greeting --cores=1 --quiet
+```
+
+You should see some output that looks like the following example.
+
+```
+Assuming unrestricted shared filesystem usage.
+host: Gullveig
+Building DAG of jobs...
+Using shell: /usr/bin/bash
+Select jobs to execute...
+Execute 1 jobs...
+Hello, world!
+Complete log(s): /usr/local/dev/demo-M5-project/.snakemake/log/2025-12-12T152205.384447.snakemake.log
+```
+
+It's hard to see, but in addition to the extra lines of text printed by Snakemake, it did run our task, printing `Hello, world!` to the screen.
+
+### About executing snakefiles
+
+We issued two arguments to the `snakemake` command: one of them is required and the other is optional.
+
+- **The `--cores` argument is required anytime we call the `snakemake` program.** It tells Snakemake how many CPUs to use when executing the task. We wrote `--cores=1` to tell Snakemake to use only one CPU. Any number higher than one would mean that we want the task to run in parallel. Because `--cores=1` can be a lot to type, you can instead type `-j1` instead to request one core, `-j2` for two cores, and so on.
+- The `--quiet` argument is optional and suppresses some of the informational messages that Snakemake generates when it executes a task. Try running the command without `--quiet` to see the difference.
+
+**Also, note that the `snakemake` command always uses the `snakefile` in the current working directory.** There can be only one `snakefile` in a single directory but that file can contain multiple rules.
+
+### About parallel tasks
+
+Later, we'll see how Snakemake allows us to easily run tasks in parallel. For now, try an experiment. What happens if you change the number of cores, in the `--cores` argument, to a number higher than one?
+
+In this example, nothing changes because the `echo` program is not designed to run in parallel. There are two or more CPUs available (depending on how many you requested) but the `echo` program only uses one.
+-->
+### ደንቦችን (rules) መፍጠር
+
+**Snakemake እንደ ሳይንሳዊ የሥራ ሂደቶች ያሉ ሥራዎችን በራስ-ሰር ያከናውናል።** እያንዳንዱ ሥራ በ**ደንብ (rule)** ይገለጻል፤ ብዙውን ጊዜም የሚያስፈልጉት የግብዓት ፋይሎችና የውጤት ፋይሎች በደንቡ ውስጥ ይጠቀሳሉ።
+
+ልክ እንደ Python የ`for` ሉፖች (loops) ወይም የፋንክሽን (function) ትርጓሜዎች፣ ደንቦችም ቁልፍ ቃል (keyword)፣ ከዚያም ኮሎን (`:`) እና የኮድ ብሎክ ይይዛሉ። የSnakemake አገባብ (syntax) በእርግጥ የPython ቋንቋ ማራዘሚያ ብቻ ነው።
+
+በጣም ቀላል የደንብ ምሳሌ የሚከተለውን ሊመስል ይችላል፦
+
+```
+# Snakefile
+rule greeting:
+    shell: "echo Hello, world!"
+```
+
+- በPython ፕሮግራም ውስጥ እንደሚደረገው የ`def` ቁልፍ ቃልን ወይም የ`for` መግለጫን ከመጠቀም ይልቅ፣ አዲስ ደንብ ለመሰየም የ`rule` መግለጫን እንጠቀማለን።
+- ከኮሎኑ ቀጥሎ ገባ ብሎ የተጻፈው (indented) የኮድ ብሎክ ከዚህ ደንብ ጋር የተያያዘውን ሁሉ የምናስቀምጥበት ቦታ ነው።
+- የደንቡ የ`shell` አትሪቢዩት (attribute)፣ ደንቡን ለማሟላት (ማለትም ሥራውን ለማስኬድ) በትዕዛዝ መስመሩ ላይ መሰጠት ያለበትን ትዕዛዝ የምንጽፍበት ቦታ ነው። በዚህ ምሳሌ `echo Hello, world!` የሚለው ትዕዛዝ ለትዕዛዝ መስመሩ እንዲሰጥ እንፈልጋለን።
+
+**የጽሑፍ አርታኢ (text editor) ይክፈቱና ከላይ ያለውን ደንብ `Snakefile` በተባለ ተራ የጽሑፍ ፋይል ውስጥ ያስቀምጡ** (ፋይሉ ቅጥያ (extension) አይኖረውም)። ከዚያም የሚከተለውን ትዕዛዝ በማስኬድ ይህንን ደንብ ማስፈጸም እንችላለን፦
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; ለሁሉም ኦፐሬቲንግ ሲስተሞች
+
+```sh
+snakemake greeting --cores=1 --quiet
+```
+
+የሚከተለውን ምሳሌ የሚመስል ውጤት ማየት አለብዎት።
+
+```
+Assuming unrestricted shared filesystem usage.
+host: Gullveig
+Building DAG of jobs...
+Using shell: /usr/bin/bash
+Select jobs to execute...
+Execute 1 jobs...
+Hello, world!
+Complete log(s): /usr/local/dev/demo-M5-project/.snakemake/log/2025-12-12T152205.384447.snakemake.log
+```
+
+ለማየት ትንሽ ያስቸግራል፤ ነገር ግን Snakemake ካተማቸው ተጨማሪ የጽሑፍ መስመሮች በተጨማሪ ሥራችንን በትክክል አስኪዷል፤ `Hello, world!`ን በስክሪኑ ላይ አትሟል።
+
+### snakefileን ስለ ማስኬድ
+
+ለ`snakemake` ትዕዛዝ ሁለት አርጊውመንቶችን ሰጥተናል፦ አንዱ ግዴታ ሲሆን ሌላው አማራጭ ነው።
+
+- **የ`snakemake` ፕሮግራምን በጠራን ቁጥር የ`--cores` አርጉመንት ግዴታ ነው።** ይህ አርጉመንት ሥራውን ሲያስኬድ ምን ያህል CPUዎችን መጠቀም እንዳለበት ለSnakemake ይነግረዋል። አንድ CPU ብቻ እንዲጠቀም ለመንገር `--cores=1` ብለን ጽፈናል። ከአንድ የሚበልጥ ማንኛውም ቁጥር ሥራው በትይዩ (in parallel) እንዲሠራ እንደምንፈልግ ያመለክታል። `--cores=1` ብሎ መጻፍ አድካሚ ሊሆን ስለሚችል፣ በምትኩ አንድ ኮር ለመጠየቅ `-j1`፣ ለሁለት ኮሮች `-j2`፣ ወዘተ. ብለው መጻፍ ይችላሉ።
+- የ`--quiet` አርጉመንት አማራጭ ነው፤ Snakemake ሥራን ሲያስኬድ የሚያወጣቸውን አንዳንድ የመረጃ መልዕክቶች ይደብቃል። ልዩነቱን ለማየት ትዕዛዙን ያለ `--quiet` አስኪደው ይሞክሩ።
+
+**በተጨማሪም የ`snakemake` ትዕዛዝ ሁልጊዜ አሁን ባሉበት ፎልደር (current working directory) ውስጥ ያለውን `snakefile` እንደሚጠቀም ልብ ይበሉ።** በአንድ ፎልደር ውስጥ አንድ `snakefile` ብቻ ሊኖር ይችላል፤ ነገር ግን ያ ፋይል በርካታ ደንቦችን ሊይዝ ይችላል።
+
+### ስለ ትይዩ ሥራዎች
+
+በኋላ ላይ Snakemake ሥራዎችን በቀላሉ በትይዩ እንድናስኬድ እንዴት እንደሚያስችለን እናያለን። ለአሁን አንድ ሙከራ ያድርጉ። በ`--cores` አርጉመንት ውስጥ ያለውን የኮሮች ቁጥር ከአንድ ወደሚበልጥ ቁጥር ቢቀይሩ ምን ይሆናል?
+
+በዚህ ምሳሌ ምንም ለውጥ አይኖርም፤ ምክንያቱም የ`echo` ፕሮግራም በትይዩ እንዲሠራ ተደርጎ አልተዘጋጀም። ሁለት ወይም ከዚያ በላይ CPUዎች ቢኖሩም (በጠየቁት ቁጥር መሠረት)፣ የ`echo` ፕሮግራም የሚጠቀመው አንዱን ብቻ ነው።
+
+<<<SEG c14 markdown>>>
+<!-- EN
+---
+
+## More resources
+
+- [Read about how workflow tools like Snakemake are revolutionizing computational science (*Nature*).](https://doi.org/10.1038/d41586-019-02619-z)
+-->
+---
+
+## ተጨማሪ ምንጮች
+
+- [እንደ Snakemake ያሉ የሥራ ሂደት መሣሪያዎች ኮምፒውቴሽናል ሳይንስን እንዴት በመሠረቱ እየለወጡት እንዳሉ ያንብቡ (*Nature*)።](https://doi.org/10.1038/d41586-019-02619-z)

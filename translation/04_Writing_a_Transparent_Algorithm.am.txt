@@ -1,0 +1,651 @@
+<<<SEG c0 markdown>>>
+<!-- EN
+# M5.4 - Writing a Transparent Algorithm
+
+*Part of:* [**Open Climate Science for Crops & Crop Conditions**](https://github.com/OpenClimateScience/M5-Open-Science-for-Crops)
+-->
+# M5.4 - ግልጽ ስልተ ቀመር መጻፍ
+
+*የሞጁሉ አካል፦* [**ክፍት የአየር ንብረት ሳይንስ ለሰብሎችና ለሰብል ሁኔታዎች**](https://github.com/OpenClimateScience/M5-Open-Science-for-Crops)
+
+<<<SEG c2 markdown>>>
+<!-- EN
+## Overview
+
+We're now ready to compute the water requirement satisfaction index (WRSI). Because WRSI is a moderately complex algorithm, it's important that we write computer code that satisfies the following criteria:
+
+- The code should correctly implement the WRSI algorithm, of course.
+- Anyone reading the code should be able to understand what each line of code does.
+- Each part of the code should be clearly related to a specific part of the algorithm's written description, as applicable.
+- Appropriate physical units for inputs, outputs, and important intermediate variables should be made clear.
+
+In this lesson, we'll see examples of code that satisfies these criteria, making it easy for humans to read and to verify that the code is working as expected.
+
+### The meaning of "correct"
+
+It's essential that our computer code *correctly* implement the algorithm or model we're working with. By "correctly," we mean that the computer code does what is intended. We do *not* mean that the results it produces are accurate when compared with some objective state or real-world measurement. 
+
+While accuracy is important, it is secondary to correct implementation. After all, if our computer model is both incorrect and inaccurate, it will not be possible to improve its accuracy until we have a correct implementation. Imagine you are try to figure out if there is a problem with your car's tail lights. As you are standing behind the car, you ask your friend to switch on the right-turn signal, but your friend turns the left-turn signal on instead. If your friend isn't turning on the correct signal, it's going to be difficult to figure out what problem you might have with the tail lights. Therefore, a correct implementation is necessary to diagnose what needs to be improved.
+
+**The idea of a correct implementation assumes there is some *authoritative description* of the algorithm, usually a written document in a natural language.** While a software implementation of an algorithm can be authoritative, we usually start with a written description of an algorithm in a white paper or peer-review publication.
+-->
+## አጠቃላይ እይታ
+
+አሁን የውሃ ፍላጎት እርካታ መለኪያን (water requirement satisfaction index, WRSI) ለማስላት ዝግጁ ነን። WRSI በመጠኑ የተወሳሰበ ስልተ ቀመር (algorithm) ስለሆነ፣ የምንጽፈው የኮምፒውተር ኮድ የሚከተሉትን መስፈርቶች ማሟላቱ አስፈላጊ ነው፦
+
+- እርግጥ ነው፣ ኮዱ የWRSI ስልተ ቀመርን በትክክል መተግበር (implement) አለበት።
+- ኮዱን የሚያነብ ማንኛውም ሰው እያንዳንዱ የኮድ መስመር ምን እንደሚሠራ መረዳት መቻል አለበት።
+- እንደ አስፈላጊነቱ፣ እያንዳንዱ የኮዱ ክፍል በጽሑፍ ከቀረበው የስልተ ቀመሩ መግለጫ ውስጥ ከአንድ የተወሰነ ክፍል ጋር ያለው ግንኙነት ግልጽ መሆን አለበት።
+- የግብዓቶች፣ የውጤቶች እና የአስፈላጊ መካከለኛ ተለዋዋጮች ተገቢ ፊዚካዊ መለኪያ አሃዶች በግልጽ መቀመጥ አለባቸው።
+
+በዚህ ትምህርት እነዚህን መስፈርቶች የሚያሟሉ የኮድ ምሳሌዎችን እንመለከታለን፤ እንዲህ ያለው ኮድ ለሰዎች በቀላሉ የሚነበብ ከመሆኑም በላይ ኮዱ እንደተጠበቀው እየሠራ መሆኑን ለማረጋገጥ ያመቻል።
+
+### «ትክክለኛ» ስንል ምን ማለታችን ነው?
+
+የኮምፒውተር ኮዳችን የምንሠራበትን ስልተ ቀመር ወይም ሞዴል *በትክክል* መተግበሩ እጅግ አስፈላጊ ነው። «በትክክል» ስንል ኮዱ እንዲያደርግ የታሰበውን ነገር ያደርጋል ማለታችን ነው። የሚያመነጨው ውጤት ከአንድ ተጨባጭ ሁኔታ ወይም ከእውነተኛው ዓለም ልኬት ጋር ሲነጻጸር ለእውነታው ቅርብ (accurate) ነው ማለታችን *አይደለም*።
+
+ውጤቱ ለእውነታው ያለው ቅርበት (accuracy) አስፈላጊ ቢሆንም ከትክክለኛ አተገባበር ቀጥሎ የሚመጣ ጉዳይ ነው። ደግሞም የኮምፒውተር ሞዴላችን በስህተት የተተገበረም ከእውነታውም የራቀ ከሆነ፣ ትክክለኛ አተገባበር እስክናገኝ ድረስ ቅርበቱን ማሻሻል አንችልም። የመኪናዎ የኋላ መብራቶች ችግር እንዳለባቸው ለማወቅ እየሞከሩ ነው እንበል። ከመኪናው ኋላ ቆመው ጓደኛዎን የቀኝ መታጠፊያ ምልክቱን እንዲያበራ ይጠይቃሉ፤ ጓደኛዎ ግን በምትኩ የግራ መታጠፊያ ምልክቱን ያበራል። ጓደኛዎ ትክክለኛውን ምልክት ካላበራ፣ የኋላ መብራቶቹ ላይ ያለውን ችግር ለማወቅ አስቸጋሪ ይሆንብዎታል። ስለዚህ ምን መሻሻል እንዳለበት ለመመርመር ትክክለኛ አተገባበር አስፈላጊ ነው።
+
+**ትክክለኛ አተገባበር የሚለው ሐሳብ የስልተ ቀመሩ *ዋና ማጣቀሻ መግለጫ* (authoritative description) መኖሩን ይገምታል፤ ይህም ብዙውን ጊዜ በሰው ቋንቋ (natural language) የተጻፈ ሰነድ ነው።** የአንድ ስልተ ቀመር የሶፍትዌር አተገባበርም ዋና ማጣቀሻ ሊሆን ቢችልም፣ ብዙውን ጊዜ የምንነሳው በነጭ ወረቀት (white paper) ወይም በአቻ ግምገማ (peer review) በታተመ ጽሑፍ ውስጥ ከቀረበው የስልተ ቀመሩ የጽሑፍ መግለጫ ነው።
+
+<<<SEG c3 markdown>>>
+<!-- EN
+## Compiling our PET data
+
+In the previous lesson, we projected our evapotranspiration (ET) and potential ET (PET) data onto a 1-km global EASE-Grid 2.0 and compiled it into a single `xarray` dataset. Let's open that file, along with our land-cover classification.
+-->
+## የPET መረጃችንን ማጠናቀር
+
+ባለፈው ትምህርት የትነትና የዕፅዋት ትንፋሽ (evapotranspiration, ET) እና ሊኖር የሚችል ET (PET) መረጃችንን ወደ 1-km ዓለም አቀፍ EASE-Grid 2.0 ፕሮጀክሽን (projection) ቀይረን በአንድ የ`xarray` የመረጃ ስብስብ (dataset) ውስጥ አጠናቅረነዋል። ያንን ፋይል ከመሬት ሽፋን (land cover) አመዳደባችን ጋር አብረን እንክፈት።
+
+<<<SEG c5 markdown>>>
+<!-- EN
+Next, because our ET and PET data are based on 8-day composites, let's interpolate the data to daily time steps using the `resample()` method of an `xarray` dataset. We call `ffill()` after `resample()` to specify that the missing values (between each original 8-day step) should be filled in by copying the previous value forward ("forward-filling").
+-->
+በመቀጠል የET እና የPET መረጃችን በ8 ቀን ጥምሮች (composites) ላይ የተመሠረተ ስለሆነ፣ የ`xarray` የመረጃ ስብስብን `resample()` ሜተድ (method) በመጠቀም መረጃውን ወደ ዕለታዊ የጊዜ ደረጃዎች (time steps) ኢንተርፖሌሽን (interpolation) እናድርግ። ከ`resample()` በኋላ `ffill()`ን የምንጠራው (በመነሻዎቹ የ8 ቀን ደረጃዎች መካከል ያሉት) የጎደሉ እሴቶች የቀደመውን እሴት ወደፊት በመገልበጥ እንዲሞሉ ለመግለጽ ነው («ወደፊት መሙላት»፣ forward-filling)።
+
+<<<SEG c7 markdown>>>
+<!-- EN
+---
+
+## Computing the initial soil water content
+
+The last input we need in order to compute the WRSI is the initial soil water content, i.e., at time step $t=0$. The WRSI is a water balance calculation, [similar to what we did in Module 3,](https://github.com/OpenClimateScience/M3-Open-Science-for-Water-Resources) so we need to know how much water is initially in "soil water" bucket. We will approximate this by assuming that precipitation and ET balance each other on an annual time scale; that is, neglecting runoff, we assume:
+$$
+\sum^{\text{1 year}} \text{Soil water} = \sum^{\text{1 year}} \text{Precipitation} - \sum^{\text{1 year}} \text{ET}
+$$
+
+This is a crude assumption, but it turns out the WRSI isn't especially sensitive to the initial SWC.
+
+In order to calculate the initial soil water content, we need to load our precipitation data. In the previous lesson, we projected the IMERG-Final precipitation data onto a 9-km global EASE-Grid 2.0, for convenience and to reduce storage and computing requirements. Now, we need to resample the data again to match the 1-km resolution of our ET and PET data.
+-->
+---
+
+## የመነሻውን የአፈር ውሃ መጠን ማስላት
+
+WRSIን ለማስላት የሚያስፈልገን የመጨረሻው ግብዓት የመነሻው የአፈር ውሃ መጠን (soil water content)፣ ማለትም በጊዜ ደረጃ $t=0$ ላይ ያለው የአፈር ውሃ መጠን ነው። WRSI [በሞጁል 3 ካደረግነው ጋር የሚመሳሰል](https://github.com/OpenClimateScience/M3-Open-Science-for-Water-Resources) የውሃ ሚዛን (water balance) ስሌት ስለሆነ፣ በ«የአፈር ውሃ» ባልዲ ውስጥ መጀመሪያ ላይ ምን ያህል ውሃ እንዳለ ማወቅ ያስፈልገናል። ይህንን የምንገምተው በዓመታዊ የጊዜ ልኬት ዝናብ (precipitation) እና ET እርስ በርሳቸው ይመጣጠናሉ ብለን በማሰብ ነው፤ ማለትም የገጽ ፍሳሽን (runoff) ችላ በማለት የሚከተለውን እንገምታለን፦
+$$
+\sum^{\text{1 year}} \text{Soil water} = \sum^{\text{1 year}} \text{Precipitation} - \sum^{\text{1 year}} \text{ET}
+$$
+
+ይህ ግምት ሻካራ ነው፤ ሆኖም WRSI ለመነሻው የአፈር ውሃ መጠን (SWC) ብዙም ተጋላጭ (sensitive) አለመሆኑ ታውቋል።
+
+የመነሻውን የአፈር ውሃ መጠን ለማስላት የዝናብ መረጃችንን መክፈት ያስፈልገናል። ባለፈው ትምህርት ለአጠቃቀም ምቾትና የማከማቻና የኮምፒውቲንግ ፍላጎትን ለመቀነስ የIMERG-Final የዝናብ መረጃን ወደ 9-km ዓለም አቀፍ EASE-Grid 2.0 ፕሮጀክሽን ቀይረነዋል። አሁን ከET እና ከPET መረጃችን 1-km ጥራት ጋር እንዲጣጣም መረጃውን እንደገና ዳግም ናሙና መውሰድ (resample) ያስፈልገናል።
+
+<<<SEG c8.L1.C0 comment>>>
+<!-- EN
+# NOTE: This might take several seconds
+-->
+# ማሳሰቢያ፦ ይህ ጥቂት ሰከንዶች ሊወስድ ይችላል
+
+<<<SEG c8.L3.C0 comment>>>
+<!-- EN
+# Resample the precip data to match our ET data
+-->
+# የዝናብ መረጃውን ከET መረጃችን ጋር እንዲጣጣም ዳግም ናሙና መውሰድ
+
+<<<SEG c9 markdown>>>
+<!-- EN
+Note that we have a 366-day record of precipitation.
+-->
+የ366 ቀናት የዝናብ መዝገብ እንዳለን ልብ ይበሉ።
+
+<<<SEG c11 markdown>>>
+<!-- EN
+And note that this matches our daily ET and PET data.
+-->
+ይህም ከዕለታዊ የET እና የPET መረጃችን ጋር እንደሚጣጣም ልብ ይበሉ።
+
+<<<SEG c13 markdown>>>
+<!-- EN
+Therefore, we can compute the total annual precipitation (over a 366-day annual cycle) by taking the sum over the `'time'` dimension:
+-->
+ስለዚህ በ`'time'` ልኬት (dimension) ላይ ድምሩን በመውሰድ ጠቅላላ ዓመታዊ ዝናብን (በ366 ቀናት ዓመታዊ ዑደት) ማስላት እንችላለን፦
+
+<<<SEG c15 markdown>>>
+<!-- EN
+We do the same with ET and subtract it from the mean annual precipitation. The result is the expected amount of water (mm) that could be stored in the soil. To get the right daily magnitude, we'll divide this annual residual by the number of days in the year (366).
+-->
+ለETም ተመሳሳዩን እናደርጋለን፤ ከዚያም ውጤቱን ከአማካዩ ዓመታዊ ዝናብ እንቀንሰዋለን። ውጤቱ በአፈር ውስጥ ሊከማች የሚችለው የሚጠበቀው የውሃ መጠን (mm) ነው። ትክክለኛውን ዕለታዊ መጠን ለማግኘት ይህንን ዓመታዊ ቀሪ (residual) በዓመቱ የቀናት ብዛት (366) እናካፍለዋለን።
+
+<<<SEG c16.L1.C0 comment>>>
+<!-- EN
+# Our best guess for the soil water content might be
+-->
+# ለአፈር ውሃ መጠን ያለን ምርጥ ግምት፣
+
+<<<SEG c16.L2.C0 comment>>>
+<!-- EN
+#    the mean annual balance between precip and ET
+-->
+#    በዝናብና በET መካከል ያለው አማካይ ዓመታዊ ሚዛን ሊሆን ይችላል
+
+<<<SEG c16.L4.C76 comment>>>
+<!-- EN
+# (366 days)
+-->
+# (366 ቀናት)
+
+<<<SEG c18 markdown>>>
+<!-- EN
+---
+
+## Field capacity, rooting depth, and crop coefficients
+
+In many scientific models, there are a number of coefficients that must be specified based on field measurements, the literature, or theory. In the WRSI, there are multiple coefficients that represent the influence of soil characteristics on the soil water balance.
+
+The critical soil water level (SWC) is given by:
+$$
+\text{SWC}(t) = \text{FC}\times \text{SW}_f\times \text{RD}_f(t)
+$$
+
+Field capacity (FC) depends on soil texture. While we could use a map of soil textures, for simplicity, we'll assume the soils are a sandy loam, with a median field capacity (from [FAO 56 Table 19](https://www.fao.org/4/X0490E/x0490e0c.htm#soil%20evaporation%20reduction%20coefficient%20(kr))) of 0.23 m$^3$ m$^{-3}$. If the maximum rooting depth of wheat is about 1.5 m ([Fan et al. 2016, *Field Crops Research*](https://doi.org/10.1016/j.fcr.2016.02.013)), then this corresponds to:
+$$
+\text{FC} = \frac{0.23\, \text{m}^3\text{m}^{-3}}{1.5\,\text{m}\times 1.0\,\text{m} \times 1.0\,\text{m}} = 0.153 \,\text{m} = 153 \,\text{mm}
+$$
+
+Again, referring to the FAO 56 document for representative soil characteristics, according to [FAO 56 (Table 22)](https://www.fao.org/4/X0490E/x0490e0e.htm#readily%20available%20water%20(raw)), for Spring Wheat, $\text{SW}_f = 1 - 0.55 = 0.45$.
+
+
+$\text{RD}_f$ varies over time as the crop's roots develop. For wheat in Northern Algeria, sowing generally occurs in October or November, with the crop reaching maturity between February and April. Without knowing the conditions in individual fields, we'll assume sowing occured October 15 and the crop reached full maturity on April 1. Therefore, we'll have $\text{RD}_f$ increase from 0.1 on October 15 to 1.0 on April 1.
+
+For the crop coefficient, we'll use values from [FAO 56 Table 12.](https://www.fao.org/4/X0490E/x0490e0b.htm#tabulated%20kc%20values) There are three coefficients, depending on crop stage (initial, middle, and end). For Spring Wheat, these values are 0.3, 1.15, and 0.25; we'll assume that these crop stages occur on October 15, April 1, and June 1, respectively.
+
+&#x1F449; **As you can see, there's a lot of background information that goes into a complex algorithm like the WRSI.** We'll soon see how this information should be properly attributed in our code.
+-->
+---
+
+## የአፈር ውሃ የመያዝ አቅም፣ የሥር ጥልቀት እና የሰብል ኮፊሸንቶች
+
+በብዙ ሳይንሳዊ ሞዴሎች ውስጥ በመስክ ልኬቶች፣ በጥናት ጽሑፎች ወይም በንድፈ ሐሳብ ላይ ተመሥርተው መወሰን ያለባቸው በርካታ ኮፊሸንቶች (coefficients) አሉ። በWRSI ውስጥ የአፈር ባሕርያት በአፈር የውሃ ሚዛን ላይ ያላቸውን ተጽዕኖ የሚወክሉ በርካታ ኮፊሸንቶች አሉ።
+
+ወሳኙ የአፈር ውሃ መጠን (critical soil water level, SWC) እንደሚከተለው ይሰላል፦
+$$
+\text{SWC}(t) = \text{FC}\times \text{SW}_f\times \text{RD}_f(t)
+$$
+
+የአፈር ውሃ የመያዝ አቅም (field capacity, FC) በአፈር ሸካራነት (soil texture) ላይ የተመሠረተ ነው። የአፈር ሸካራነት ካርታን መጠቀም ብንችልም፣ ነገሩን ለማቅለል አፈሩ አሸዋማ ሎም (sandy loam) ነው ብለን እንገምታለን፤ የዚህ ዓይነቱ አፈር የውሃ የመያዝ አቅም መካከለኛ እሴት (median) ([FAO 56 ሰንጠረዥ 19](https://www.fao.org/4/X0490E/x0490e0c.htm#soil%20evaporation%20reduction%20coefficient%20(kr)) እንደሚያሳየው) 0.23 m$^3$ m$^{-3}$ ነው። የስንዴ ከፍተኛው የሥር ጥልቀት 1.5 m ገደማ ከሆነ ([Fan et al. 2016, *Field Crops Research*](https://doi.org/10.1016/j.fcr.2016.02.013))፣ ይህ እሴት ከሚከተለው ጋር ይመጣጠናል፦
+$$
+\text{FC} = \frac{0.23\, \text{m}^3\text{m}^{-3}}{1.5\,\text{m}\times 1.0\,\text{m} \times 1.0\,\text{m}} = 0.153 \,\text{m} = 153 \,\text{mm}
+$$
+
+በድጋሚ፣ የተለመዱ የአፈር ባሕርያትን ለማግኘት የFAO 56 ሰነድን ስንመለከት፣ [FAO 56 (ሰንጠረዥ 22)](https://www.fao.org/4/X0490E/x0490e0e.htm#readily%20available%20water%20(raw)) እንደሚያሳየው ለፀደይ ስንዴ (Spring Wheat) $\text{SW}_f = 1 - 0.55 = 0.45$ ነው።
+
+
+$\text{RD}_f$ የሰብሉ ሥሮች እያደጉ ሲሄዱ ከጊዜ ወደ ጊዜ ይለዋወጣል። በሰሜን አልጄሪያ ስንዴ በአብዛኛው የሚዘራው በኦክቶበር ወይም በኖቬምበር ሲሆን፣ ሰብሉ ከፌብሩዋሪ እስከ ኤፕሪል ባለው ጊዜ ውስጥ ለብስለት ይደርሳል። የእያንዳንዱን ማሳ ሁኔታ ስለማናውቅ፣ ዘሩ የተዘራው ኦክቶበር 15 ቀን እና ሰብሉ ሙሉ በሙሉ የበሰለው ኤፕሪል 1 ቀን ነው ብለን እንገምታለን። ስለዚህ $\text{RD}_f$ ኦክቶበር 15 ላይ ከ0.1 ተነስቶ ኤፕሪል 1 ላይ 1.0 እስኪደርስ ድረስ እንዲጨምር እናደርጋለን።
+
+ለሰብል ኮፊሸንት (crop coefficient) [ከFAO 56 ሰንጠረዥ 12](https://www.fao.org/4/X0490E/x0490e0b.htm#tabulated%20kc%20values) የተገኙ እሴቶችን እንጠቀማለን። እንደ ሰብሉ የዕድገት ደረጃ (መጀመሪያ፣ መካከለኛ እና መጨረሻ) ሦስት ኮፊሸንቶች አሉ። ለፀደይ ስንዴ እነዚህ እሴቶች 0.3፣ 1.15 እና 0.25 ናቸው፤ እነዚህ የዕድገት ደረጃዎች በቅደም ተከተል ኦክቶበር 15፣ ኤፕሪል 1 እና ጁን 1 ላይ ይከሰታሉ ብለን እንገምታለን።
+
+&#x1F449; **እንደሚመለከቱት፣ እንደ WRSI ላለ ውስብስብ ስልተ ቀመር ብዙ የጀርባ መረጃ ያስፈልጋል።** ይህ መረጃ በኮዳችን ውስጥ ምንጩን በመጥቀስ እንዴት በአግባቡ መገለጽ እንዳለበት በቅርቡ እናያለን።
+
+<<<SEG c19 markdown>>>
+<!-- EN
+### Computing the crop coefficient
+
+We'll need to turn our crop coefficients into a daily time series, for compatibility with our algorithm that uses a daily time step. The `linear_interp()` function, below, creates a complete, daily time series based on a finite number of days with known values.
+-->
+### የሰብል ኮፊሸንቱን ማስላት
+
+ዕለታዊ የጊዜ ደረጃ ከሚጠቀመው ስልተ ቀመራችን ጋር እንዲጣጣሙ፣ የሰብል ኮፊሸንቶቻችንን ወደ ዕለታዊ የጊዜ ተከታታይ መረጃ (time series) መቀየር ያስፈልገናል። ከዚህ በታች ያለው `linear_interp()` ፋንክሽን (function) እሴታቸው በሚታወቅ ውሱን ቀናት ላይ ተመሥርቶ የተሟላ ዕለታዊ የጊዜ ተከታታይ መረጃ ይፈጥራል።
+
+<<<SEG c20.L18.C4 comment>>>
+<!-- EN
+# Place the crop coefficients into the empty DOY time series
+-->
+# የሰብል ኮፊሸንቶቹን ባዶ በሆነው የDOY የጊዜ ተከታታይ ውስጥ ማስቀመጥ
+
+<<<SEG c20.L22.C4 comment>>>
+<!-- EN
+# Get the ordinal positions of each DOY value for which we know
+-->
+# የሰብል ኮፊሸንቱ የሚታወቅባቸውን የDOY እሴቶች
+
+<<<SEG c20.L23.C4 comment>>>
+<!-- EN
+#    the crop coefficient
+-->
+#    ተራ ቦታዎች (ordinal positions) ማግኘት
+
+<<<SEG c20.L25.C4 comment>>>
+<!-- EN
+# Interpolate between the known crop coefficients
+-->
+# በሚታወቁት የሰብል ኮፊሸንቶች መካከል ኢንተርፖሌሽን ማድረግ
+
+<<<SEG c21.L1.C0 comment>>>
+<!-- EN
+# We linearly interpolate the crop coefficients
+-->
+# የሰብል ኮፊሸንቶችን በቀጥተኛ መስመር (linear) ኢንተርፖሌሽን እናገኛለን
+
+<<<SEG c21.L4.C41 comment>>>
+<!-- EN
+# Planting date
+-->
+# የዘር ቀን
+
+<<<SEG c21.L5.C55 comment>>>
+<!-- EN
+# Mature date
+-->
+# የብስለት ቀን
+
+<<<SEG c21.L6.C55 comment>>>
+<!-- EN
+# Harvest date
+-->
+# የምርት መሰብሰቢያ ቀን
+
+<<<SEG c21.L7.C39 comment>>>
+<!-- EN
+# To have a complete year
+-->
+# ሙሉ ዓመት እንዲኖረን
+
+<<<SEG c21.L10.C0 comment>>>
+<!-- EN
+# NOTE: Have to add a +1 to end because 2024 is a leap year
+-->
+# ማሳሰቢያ፦ 2024 የሊፕ ዓመት (366 ቀናት) ስለሆነ በመጨረሻው ላይ +1 መጨመር አለብን
+
+<<<SEG c21.L14.C0 comment>>>
+<!-- EN
+# Get DOY of the planting date
+-->
+# የዘር ቀኑን DOY ማግኘት
+
+<<<SEG c21.L17.C0 comment>>>
+<!-- EN
+# TODO Making sure that crop coef is zero prior to planting date
+-->
+# TODO ከዘር ቀን በፊት የሰብል ኮፊሸንቱ ዜሮ መሆኑን ማረጋገጥ
+
+<<<SEG c22 markdown>>>
+<!-- EN
+#### &#x1F3AF; Best Practice: Numeric data types
+
+We should always pay attention to the numeric data type used to store values. While a higher number of bits encodes more precision for a number, it also takes up more space in memory. Our crop coefficients could probably be safely represented using just 16 bits, the minimum number for a decimal or "floating point" number. Compare the two examples below
+-->
+#### &#x1F3AF; ምርጥ ተሞክሮ፦ የቁጥር የመረጃ ዓይነቶች
+
+እሴቶችን ለማከማቸት የምንጠቀምበትን የቁጥር የመረጃ ዓይነት (numeric data type) ሁልጊዜ ልብ ማለት አለብን። ብዙ ቢቶች (bits) አንድን ቁጥር በበለጠ ትክክለኝነት (precision) ቢወክሉም፣ በማኅደረ ትውስታ (memory) ውስጥም ብዙ ቦታ ይይዛሉ። የሰብል ኮፊሸንቶቻችን ምናልባት 16 ቢቶችን ብቻ በመጠቀም ያለ ችግር ሊወከሉ ይችላሉ፤ ይህም ለአስርዮሽ ወይም ለ«floating point» ቁጥር ዝቅተኛው የቢት ብዛት ነው። ከዚህ በታች ያሉትን ሁለት ምሳሌዎች ያነጻጽሩ
+
+<<<SEG c23.L1.C0 comment>>>
+<!-- EN
+# Note memory-saving potential of changing the dtype
+-->
+# dtypeን መቀየር ምን ያህል ማኅደረ ትውስታ እንደሚቆጥብ ልብ ይበሉ
+
+<<<SEG c24 markdown>>>
+<!-- EN
+### Computing the root fraction
+
+Next, we need to similarly interpolate the root fraction time series. We know what the root fraction is on specific days of the year, so we need to lienarly interpolate the values between those dates. The final plot, below, shows what this looks like alongside our crop coefficient.
+-->
+### የሥር ክፍልፋዩን ማስላት
+
+በመቀጠል የሥር ክፍልፋይ (root fraction) የጊዜ ተከታታይ መረጃንም በተመሳሳይ መንገድ ኢንተርፖሌሽን ማድረግ ያስፈልገናል። የሥር ክፍልፋዩ በዓመቱ ውስጥ በተወሰኑ ቀናት ላይ ምን እንደሆነ እናውቃለን፤ ስለዚህ በእነዚያ ቀናት መካከል ያሉትን እሴቶች በቀጥተኛ መስመር ኢንተርፖሌሽን (linear interpolation) ማግኘት ያስፈልገናል። ከዚህ በታች ያለው የመጨረሻው ግራፍ ይህ ከሰብል ኮፊሸንታችን ጋር ጎን ለጎን ሲቀመጥ ምን እንደሚመስል ያሳያል።
+
+<<<SEG c25.L5.C0 comment>>>
+<!-- EN
+# Get human-readable date labels
+-->
+# ለሰው በቀላሉ የሚነበቡ የቀን መለያዎችን (labels) ማዘጋጀት
+
+<<<SEG c26 markdown>>>
+<!-- EN
+While the crop coefficient represents the general ability of the crop to take up and transpire water from the soil, the root fraction represents the percentage of the root depth explored by the crop at its current stage. Both increase during the growing season up to maturity because an increase in the root fraction means more soil water can be exploited. At maturity, for a crop like Spring Wheat, the crop coefficient declines steeply because the standing crop is mostly investing nutrients in the grain.
+-->
+የሰብል ኮፊሸንቱ ሰብሉ ከአፈር ውስጥ ውሃን የመምጠጥና በዕፅዋት ትንፋሽ የማስወጣት አጠቃላይ ችሎታውን ይወክላል፤ የሥር ክፍልፋዩ ደግሞ ሰብሉ አሁን ባለበት የዕድገት ደረጃ ከሥሩ ጥልቀት ምን ያህሉን መቶኛ እንደደረሰበት ይወክላል። የሥር ክፍልፋዩ መጨመር ሰብሉ ብዙ የአፈር ውሃ መጠቀም ይችላል ማለት ስለሆነ፣ ሁለቱም በዕድገት ወቅቱ ውስጥ ሰብሉ እስኪበስል ድረስ ይጨምራሉ። እንደ ፀደይ ስንዴ ባሉ ሰብሎች፣ በብስለት ጊዜ የሰብል ኮፊሸንቱ በፍጥነት ይወርዳል፤ ምክንያቱም በማሳ ላይ የቆመው ሰብል በአብዛኛው ንጥረ ነገሮቹን የሚያውለው ለእህሉ (ፍሬው) ነው።
+
+<<<SEG c27 markdown>>>
+<!-- EN
+---
+
+## Our first implementation
+
+We're finally ready to start writing up the WRSI algorithm. An essential first step is to design the **interface** for our algorithm; i.e., what will the WRSI function look like? 
+
+We usually design the interface first because our algorithm is just one part of a larger workflow or software system. But another good reason to start with the interface is that it represents essential details that aren't dependent on the implementation of the algorithm. Therefore, no matter what choices we make when writing our algorithm code, we have sensible boundary conditions to guide our work. Specifically, any algorithm has:
+
+- Required inputs
+- Required outputs
+- Options or parameters that change the behavior
+
+Desiging an interface in Python is as simple as writing the function signature, using the `def` keyword, and adding a docstring. For example:
+-->
+---
+
+## የመጀመሪያው አተገባበራችን
+
+በመጨረሻም የWRSI ስልተ ቀመርን መጻፍ ለመጀመር ዝግጁ ነን። አስፈላጊው የመጀመሪያ እርምጃ የስልተ ቀመራችንን **በይነገጽ** (interface) መንደፍ ነው፤ ማለትም የWRSI ፋንክሽን ምን ይመስላል?
+
+በይነገጹን አስቀድመን የምንነድፈው ብዙውን ጊዜ ስልተ ቀመራችን የአንድ ትልቅ የሥራ ሂደት (workflow) ወይም የሶፍትዌር ሥርዓት አንድ ክፍል ብቻ ስለሆነ ነው። ከበይነገጹ ለመጀመር ሌላም ጥሩ ምክንያት አለ፤ በይነገጹ በስልተ ቀመሩ አተገባበር ላይ ያልተመሠረቱ መሠረታዊ ዝርዝሮችን ይወክላል። ስለዚህ የስልተ ቀመሩን ኮድ ስንጽፍ ምንም ዓይነት ምርጫ ብናደርግ፣ ሥራችንን የሚመሩ ምክንያታዊ የወሰን ሁኔታዎች (boundary conditions) ይኖሩናል። በተለይም ማንኛውም ስልተ ቀመር የሚከተሉት አሉት፦
+
+- የግድ የሚያስፈልጉ ግብዓቶች
+- የግድ የሚያስፈልጉ ውጤቶች
+- ባሕርዩን የሚቀይሩ አማራጮች ወይም መለኪያዎች (parameters)
+
+በPython በይነገጽ መንደፍ `def` የሚለውን ቁልፍ ቃል (keyword) በመጠቀም የፋንክሽኑን ፊርማ (function signature) መጻፍና docstring ማከል ብቻ ነው። ለምሳሌ፦
+
+<<<SEG c29 markdown>>>
+<!-- EN
+&#x1F449; **Note that:**
+
+- We included citations for key background information, an essential justification for the choices that we made.
+- The physical units for all quantities are described.
+
+The `pass` statement isn't strictly necessary but it's a good idea. We now have a function that doesn't do anything but which is very specific about what the required inputs are, what the outputs should be (as described in the docstring), and what optional parameters (and their default values) are available.
+-->
+&#x1F449; **ልብ ይበሉ፦**
+
+- ለቁልፍ የጀርባ መረጃዎች ዋቢዎችን አካትተናል፤ እነዚህም ላደረግናቸው ምርጫዎች አስፈላጊ ማስረጃዎች ናቸው።
+- የሁሉም መጠኖች ፊዚካዊ መለኪያ አሃዶች ተገልጸዋል።
+
+የ`pass` መግለጫ (statement) የግድ አስፈላጊ ባይሆንም መጨመሩ ጥሩ ነው። አሁን ምንም የማይሠራ ፋንክሽን አለን፤ ሆኖም ፋንክሽኑ የሚያስፈልጉት ግብዓቶች ምን እንደሆኑ፣ ውጤቶቹ ምን መሆን እንዳለባቸው (በdocstring ውስጥ እንደተገለጸው) እና የትኞቹ አማራጭ መለኪያዎች (ከነባሪ እሴቶቻቸው ጋር) እንደሚገኙ በግልጽ ይገልጻል።
+
+<<<SEG c30 markdown>>>
+<!-- EN
+### The WRSI algorithm
+
+Below is one implementation of the WRSI algorithm.
+
+&#x1F449; **Note that:**
+
+- We included several comments, thoughout, to help a reader understand the code.
+- Comments sometimes include a reference to the **authoritative description** (in this case, the Senay & Verdin 2003 paper), often indicating which specific equation(s) that section of the code implements. This makes it much easier to verify that the code is correct.
+- Multiple `assert` statements at the top of the code helps to formalize expectations about the input datasets. If the user provides an input dataset in the incorrect format, they get an informative error message to help them fix the problem.
+-->
+### የWRSI ስልተ ቀመር
+
+ከዚህ በታች የWRSI ስልተ ቀመር አንድ አተገባበር ቀርቧል።
+
+&#x1F449; **ልብ ይበሉ፦**
+
+- አንባቢው ኮዱን እንዲረዳ ለማገዝ በኮዱ ውስጥ በተለያዩ ቦታዎች በርካታ አስተያየቶችን (comments) አካትተናል።
+- አስተያየቶቹ አንዳንድ ጊዜ **ዋና ማጣቀሻ መግለጫውን** (በዚህ ምሳሌ የSenay & Verdin 2003 ጥናትን) ይጠቅሳሉ፤ ብዙውን ጊዜም ያ የኮዱ ክፍል የትኛውን ቀመር (ወይም ቀመሮች) እንደሚተገብር ያመለክታሉ። ይህም ኮዱ ትክክል መሆኑን ማረጋገጥ በእጅጉ ያቀልላል።
+- በኮዱ መጀመሪያ ላይ ያሉት በርካታ የ`assert` መግለጫዎች ከግብዓት የመረጃ ስብስቦች የምንጠብቀውን ነገር በግልጽ ለማስቀመጥ ይረዳሉ። ተጠቃሚው የግብዓት የመረጃ ስብስብን ባልተገባ ቅርጸት ካቀረበ፣ ችግሩን ለማስተካከል የሚረዳ ገላጭ የስህተት መልእክት ያገኛል።
+
+<<<SEG c31.L52.C4 comment>>>
+<!-- EN
+# Pre-allocate vectors for holding data for each time step
+-->
+# ለእያንዳንዱ የጊዜ ደረጃ መረጃ የሚይዙ ቬክተሮችን አስቀድሞ ማዘጋጀት (pre-allocate)
+
+<<<SEG c31.L53.C58 comment>>>
+<!-- EN
+# Plant available water
+-->
+# ለዕፅዋት የሚገኝ ውሃ
+
+<<<SEG c31.L54.C58 comment>>>
+<!-- EN
+# Soil water
+-->
+# የአፈር ውሃ
+
+<<<SEG c31.L55.C60 comment>>>
+<!-- EN
+# AETc
+-->
+# AETc
+
+<<<SEG c31.L56.C4 comment>>>
+<!-- EN
+# Compute PETc at each time step (Eq. 2, Senay & Verdin 2003)
+-->
+# በእያንዳንዱ የጊዜ ደረጃ PETcን ማስላት (ቀመር 2፣ Senay & Verdin 2003)
+
+<<<SEG c31.L57.C28 comment>>>
+<!-- EN
+# PETc
+-->
+# PETc
+
+<<<SEG c31.L58.C4 comment>>>
+<!-- EN
+# Compute the critical soil water at each time step
+-->
+# በእያንዳንዱ የጊዜ ደረጃ ወሳኙን የአፈር ውሃ መጠን ማስላት
+
+<<<SEG c31.L59.C4 comment>>>
+<!-- EN
+#    (Eq. 7, Senay & Verdin 2003)
+-->
+#    (ቀመር 7፣ Senay & Verdin 2003)
+
+<<<SEG c31.L62.C8 comment>>>
+<!-- EN
+# Compute plant available water (PAW) (Eq. 3, Senay & Verdin 2003)
+-->
+# ለዕፅዋት የሚገኝ ውሃን (PAW) ማስላት (ቀመር 3፣ Senay & Verdin 2003)
+
+<<<SEG c31.L64.C41 comment>>>
+<!-- EN
+# At t=0, sw[t-1] is unknown
+-->
+# t=0 ላይ sw[t-1] አይታወቅም
+
+<<<SEG c31.L67.C8 comment>>>
+<!-- EN
+# Compute AET (Eq. 4-6, Senay & Verdin 2003); above the critical
+-->
+# AETን ማስላት (ቀመር 4-6፣ Senay & Verdin 2003)፤ የአፈር ውሃው
+
+<<<SEG c31.L68.C8 comment>>>
+<!-- EN
+#    soil water level, this is just PET
+-->
+#    ከወሳኙ መጠን በላይ ሲሆን AET ከPET ጋር እኩል ነው
+
+<<<SEG c31.L73.C46 comment>>>
+<!-- EN
+# Cannot be higher than PAW
+-->
+# ከPAW ሊበልጥ አይችልም
+
+<<<SEG c31.L74.C8 comment>>>
+<!-- EN
+# Compute (remaining) soil water
+-->
+# (የቀረውን) የአፈር ውሃ ማስላት
+
+<<<SEG c31.L76.C48 comment>>>
+<!-- EN
+# Cannot be higher than FC
+-->
+# ከFC ሊበልጥ አይችልም
+
+<<<SEG c31.L79.C4 comment>>>
+<!-- EN
+# At the end, compute WRSI on each day of the simulation; i.e.,
+-->
+# በመጨረሻም ለእያንዳንዱ የሲሙሌሽን ቀን WRSIን ማስላት፤ ማለትም
+
+<<<SEG c31.L80.C4 comment>>>
+<!-- EN
+#    compute totals on each day (a cumulative sum)
+-->
+#    በእያንዳንዱ ቀን ድምሮችን (ተጠራቃሚ ድምር) ማስላት
+
+<<<SEG c32 markdown>>>
+<!-- EN
+How does this funciton work? Let's try it out with some synthetic data. This could form the basis for a **unit test** that we can later use to verify that our function is still working as intended.
+-->
+ይህ ፋንክሽን እንዴት ይሠራል? በሰው ሠራሽ (synthetic) መረጃ እንሞክረው። ይህ ሙከራ ወደፊት ፋንክሽናችን አሁንም እንደታሰበው እየሠራ መሆኑን ለማረጋገጥ ልንጠቀምበት የምንችለው የ**ዩኒት ሙከራ** (unit test) መሠረት ሊሆን ይችላል።
+
+<<<SEG c33.L1.C0 comment>>>
+<!-- EN
+# Random precipitation time series, between 0 and 3 mm
+-->
+# ከ0 እስከ 3 mm የሆነ የዘፈቀደ (random) የዝናብ የጊዜ ተከታታይ መረጃ
+
+<<<SEG c33.L3.C28 comment>>>
+<!-- EN
+# Constant 3 mm of PET
+-->
+# ቋሚ 3 mm PET
+
+<<<SEG c35 markdown>>>
+<!-- EN
+---
+
+## Applying our function across space
+
+Iterative algorithms like the WRSI don't work well with `xarray` because they consist of more than series of algebraic operations. Consequently, in order to apply our algorithm to the millions of pixels in our study's spatial domain, we'll need to find a way to scale-up our analysis without using `xarray` and its built-in compatibility with `dask`.
+
+One way to address this issue is treat the pixels of our spatial domain as just elements of a big series, where each pixel can be processed independently. We'll need to reshape our input datasets from 3-dimensional, spatially explicit maps to a collection of 1-dimensional time series.
+
+For example, our PET data are currently in the form `(T, Y, X)`, a 3-dimensional array.
+-->
+---
+
+## ፋንክሽናችንን በቦታ ላይ መተግበር
+
+እንደ WRSI ያሉ ደረጃ በደረጃ የሚደጋገሙ (iterative) ስልተ ቀመሮች ከተከታታይ የአልጀብራ ስሌቶች የበለጠ ነገር ስለሚያካትቱ ከ`xarray` ጋር በደንብ አይሠሩም። ስለዚህ ስልተ ቀመራችንን በጥናታችን የቦታ ክልል (spatial domain) ውስጥ ባሉ በሚሊዮኖች በሚቆጠሩ ፒክሰሎች ላይ ለመተግበር፣ `xarray`ን እና ከ`dask` ጋር ያለውን አብሮገነብ ተኳኋኝነት ሳንጠቀም ትንተናችንን የምናሰፋበት መንገድ መፈለግ ይኖርብናል።
+
+ይህንን ችግር ለመፍታት አንዱ መንገድ የቦታ ክልላችንን ፒክሰሎች የአንድ ትልቅ ተከታታይ አባላት ብቻ አድርጎ መመልከት ነው፤ በዚህ መንገድ እያንዳንዱ ፒክሰል ለብቻው ሊቀናበር ይችላል። ለዚህም የግብዓት የመረጃ ስብስቦቻችንን ቅርጽ ከባለ 3 ልኬት፣ የቦታ መረጃን በግልጽ ከሚይዙ ካርታዎች ወደ ባለ 1 ልኬት የጊዜ ተከታታይ መረጃዎች ስብስብ መቀየር ያስፈልገናል።
+
+ለምሳሌ የPET መረጃችን አሁን ባለ 3 ልኬት አሬይ (array) በሆነው በ`(T, Y, X)` መልክ ነው።
+
+<<<SEG c37 markdown>>>
+<!-- EN
+We want to reshape this to a 2-dimensional `(T x N)` array, for `T` time steps and `N` pixels.
+-->
+ይህንን ለ`T` የጊዜ ደረጃዎችና ለ`N` ፒክሰሎች ወደ ባለ 2 ልኬት `(T x N)` አሬይ መቀየር እንፈልጋለን።
+
+<<<SEG c38.L1.C0 comment>>>
+<!-- EN
+# Reshaping to a (T x N) array for N pixels
+-->
+# ለN ፒክሰሎች ወደ (T x N) አሬይ ቅርጽ መቀየር
+
+<<<SEG c39 markdown>>>
+<!-- EN
+As we can see, there are about 1.6 million pixels on our spatial domain. But wait---many of these pixels can be ignored because they're water pixels or correspond to a land-cover other than croplands. Can we use our land-cover map to filter out these pixels?
+-->
+እንደምናየው በቦታ ክልላችን ውስጥ 1.6 ሚሊዮን ገደማ ፒክሰሎች አሉ። ነገር ግን ቆም ብለን እናስብ---ከእነዚህ ፒክሰሎች ብዙዎቹ የውሃ ፒክሰሎች በመሆናቸው ወይም ከእርሻ መሬት ውጭ ያለን የመሬት ሽፋን ስለሚወክሉ ችላ ሊባሉ ይችላሉ። እነዚህን ፒክሰሎች ለማጣራት የመሬት ሽፋን ካርታችንን መጠቀም እንችላለን?
+
+<<<SEG c40.L1.C0 comment>>>
+<!-- EN
+# Note that lc_map has same shape as our raveled spatial domain
+-->
+# lc_map ቅርጹ ከተዘረጋው (raveled) የቦታ ክልላችን ጋር አንድ መሆኑን ልብ ይበሉ
+
+<<<SEG c41.L1.C0 comment>>>
+<!-- EN
+# Filtering the NoData pixels out using the land-cover map
+-->
+# የመሬት ሽፋን ካርታውን በመጠቀም የNoData ፒክሰሎችን ማጣራት
+
+<<<SEG c42 markdown>>>
+<!-- EN
+Since `lc_map` has the same number of elements (pixels) as our PET data, we use it to filter the PET data. 65,000 pixels is better than 1.6 million!
+
+Below, we repeat this for the precipitation data and our initial soil water level dataset.
+-->
+`lc_map` ከPET መረጃችን ጋር እኩል የአባላት (ፒክሰሎች) ብዛት ስላለው፣ የPET መረጃውን ለማጣራት እንጠቀምበታለን። 65,000 ፒክሰሎች ከ1.6 ሚሊዮን በጣም ይሻላሉ!
+
+ከዚህ በታች ይህንኑ ለዝናብ መረጃውና ለመነሻው የአፈር ውሃ መጠን የመረጃ ስብስብ እንደግማለን።
+
+<<<SEG c44 markdown>>>
+<!-- EN
+**We're now ready to compute the WRSI for all cropland pixels.**
+
+This next part could take about 6-8 minutes.
+-->
+**አሁን ለሁሉም የእርሻ መሬት ፒክሰሎች WRSIን ለማስላት ዝግጁ ነን።**
+
+ይህ ቀጣዩ ክፍል ከ6 እስከ 8 ደቂቃ ገደማ ሊወስድ ይችላል።
+
+<<<SEG c45.L3.C0 comment>>>
+<!-- EN
+# Get index of first time step when crop is sown
+-->
+# ሰብሉ የተዘራበትን የመጀመሪያ የጊዜ ደረጃ ኢንዴክስ ማግኘት
+
+<<<SEG c45.L6.C0 comment>>>
+<!-- EN
+# Get a data structure to hold WRSI outputs
+-->
+# የWRSI ውጤቶችን የሚይዝ የመረጃ መዋቅር ማዘጋጀት
+
+<<<SEG c46 markdown>>>
+<!-- EN
+### Converting 1-dimensional output back to 2-dimensional space
+
+**We filtered out pixels to just cropland pixels so that we'd have smaller, 1-dimensional time series data to work with.** How do we recover the 2-dimensional spatial representation we lost?
+
+The answer is that we use `lc_map` again, reversing the operation. Here, we create an empty 2-dimensional map (really, a `(T, Y, X)` array) and place the `T`-length time series into the map, using `lc_map` to indicate where the data go. Because `numpy` always does indexing the same way, we can use the same filter expression, `lc_map == 1`, to refer to the same pixel locations.
+-->
+### ባለ 1 ልኬት ውጤትን ወደ ባለ 2 ልኬት ቦታ መመለስ
+
+**ፒክሰሎቹን አጣርተን የእርሻ መሬት ፒክሰሎችን ብቻ ያስቀረነው አነስ ያለ ባለ 1 ልኬት የጊዜ ተከታታይ መረጃ ይዘን ለመሥራት ነው።** ያጣነውን ባለ 2 ልኬት የቦታ አቀራረብ እንዴት መልሰን እናገኘዋለን?
+
+መልሱ `lc_map`ን እንደገና በመጠቀም ሂደቱን መቀልበስ ነው። እዚህ ባዶ ባለ 2 ልኬት ካርታ (በእርግጥ የ`(T, Y, X)` አሬይ) እንፈጥራለን፤ ከዚያም መረጃው የት መግባት እንዳለበት ለማመልከት `lc_map`ን በመጠቀም ርዝመታቸው `T` የሆኑትን የጊዜ ተከታታይ መረጃዎች በካርታው ውስጥ እናስቀምጣለን። `numpy` ኢንዴክሲንግን (indexing) ሁልጊዜ በተመሳሳይ መንገድ ስለሚያከናውን፣ ተመሳሳዮቹን የፒክሰል ቦታዎች ለማመልከት ያንኑ የማጣሪያ አገላለጽ፣ `lc_map == 1`ን፣ መጠቀም እንችላለን።
+
+<<<SEG c49 markdown>>>
+<!-- EN
+We can convert our WRSI data into an `xarray` dataset to make it easier to subset and plot the data.
+-->
+የWRSI መረጃችንን ለመከፋፈልና በግራፍ ለማሳየት ቀላል እንዲሆን ወደ `xarray` የመረጃ ስብስብ መቀየር እንችላለን።
+
+<<<SEG c51 markdown>>>
+<!-- EN
+Let's zoom-in on the Tunis region of northern Algeria and look at a map of the WRSI on the date we estimated that spring wheat reaches maturity, April 1, 2024. We can see a broad north-south gradient of WRSI, where croplands in the north are closer to meeting their water requirements that those in the south. This is consistent with a broad north-south gradient in precipitation and PET.
+-->
+በሰሜን አልጄሪያ ወደሚገኘው የቱኒስ (Tunis) አካባቢ አጉልተን፣ የፀደይ ስንዴ ለብስለት ይደርሳል ብለን በገመትነው ቀን፣ ኤፕሪል 1 ቀን 2024 (እ.ኤ.አ.)፣ ያለውን የWRSI ካርታ እንመልከት። በWRSI ላይ ሰፊ የሰሜን-ደቡብ ቅልመት (gradient) እንዳለ እናያለን፤ በሰሜን ያሉት የእርሻ መሬቶች ከደቡቡ ይልቅ የውሃ ፍላጎታቸውን ለማሟላት የቀረቡ ናቸው። ይህም በዝናብና በPET ላይ ካለው ሰፊ የሰሜን-ደቡብ ቅልመት ጋር የሚስማማ ነው።
+
+<<<SEG c53 markdown>>>
+<!-- EN
+Now that we have an `xarray` dataset, we can also pull out a time series for a specific location.
+-->
+አሁን `xarray` የመረጃ ስብስብ ስላለን ለአንድ የተወሰነ ቦታ የጊዜ ተከታታይ መረጃ ማውጣትም እንችላለን።
+
+<<<SEG c55 markdown>>>
+<!-- EN
+### Comparing Tunis and Tiaret
+
+We can compare the WRSI in two different locations, for example, at Tunis and Tiaret. We can see from the plot below that, while both locations experience similar variability in precipitation and PET, Tunis is generally wetter than Tiaret and so it has a higher WRSI throughout the growing season.
+-->
+### ቱኒስን እና ቲያሬትን ማነጻጸር
+
+በሁለት የተለያዩ ቦታዎች ያለውን WRSI ማነጻጸር እንችላለን፤ ለምሳሌ ቱኒስ እና ቲያሬት (Tiaret) ላይ። ከዚህ በታች ካለው ግራፍ እንደምናየው፣ ሁለቱም ቦታዎች በዝናብና በPET ተመሳሳይ ተለዋዋጭነት ቢያጋጥማቸውም፣ ቱኒስ በአጠቃላይ ከቲያሬት የበለጠ እርጥብ በመሆኑ በዕድገት ወቅቱ በሙሉ ከፍ ያለ WRSI አለው።
+
+<<<SEG c57 markdown>>>
+<!-- EN
+---
+
+## References
+
+- Fan, J., McConkey, B., Wang, H., & Janzen, H. (2016). Root distribution by depth for temperate agricultural crops. *Field Crops Research,* 189, 68-74. https://doi.org/10.1016/j.fcr.2016.02.013
+- FAO 56, Table 19, "Typical soil water characteristics for different soil types," https://www.fao.org/4/X0490E/x0490e0c.htm#soil%20evaporation%20reduction%20coefficient%20(kr)
+- FAO 56, Table 22, "Ranges of maximum effective rooting depth...for common crops," https://www.fao.org/4/X0490E/x0490e0e.htm#readily%20available%20water%20(raw)
+-->
+---
+
+## ዋቢዎች
+
+- Fan, J., McConkey, B., Wang, H., & Janzen, H. (2016). Root distribution by depth for temperate agricultural crops. *Field Crops Research,* 189, 68-74. https://doi.org/10.1016/j.fcr.2016.02.013
+- FAO 56, Table 19, "Typical soil water characteristics for different soil types," https://www.fao.org/4/X0490E/x0490e0c.htm#soil%20evaporation%20reduction%20coefficient%20(kr)
+- FAO 56, Table 22, "Ranges of maximum effective rooting depth...for common crops," https://www.fao.org/4/X0490E/x0490e0e.htm#readily%20available%20water%20(raw)

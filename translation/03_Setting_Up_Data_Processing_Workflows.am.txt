@@ -1,0 +1,1147 @@
+<<<SEG c0 markdown>>>
+<!-- EN
+# M5.3 - Setting Up Data Processing Workflows
+
+*Part of:* [**Open Climate Science for Crops & Crop Conditions**](https://github.com/OpenClimateScience/M5-Open-Science-for-Crops)
+-->
+# M5.3 - የመረጃ ማቀናበሪያ የሥራ ሂደቶችን ማዘጋጀት
+
+*የሞጁሉ አካል፦* [**ክፍት የአየር ንብረት ሳይንስ ለሰብሎችና ለሰብል ሁኔታዎች**](https://github.com/OpenClimateScience/M5-Open-Science-for-Crops)
+
+<<<SEG c2 markdown>>>
+<!-- EN
+## Overview
+
+To compute the water requirement satisfaction index (WRSI), we will need the following data:
+
+- A land-cover map (to help us identify where croplands are in our study area)
+- Potential evapotranspiration (PET)
+- Precipitation
+
+For each of these, NASA has a product we can use:
+
+- [The MODIS MCD12Q1 dataset](https://doi.org/10.5067/MODIS/MCD12Q1.061) describes the land-cover class for each 500-m pixel on the MODIS sinusoidal grid.
+- As we've seen previously, [the MODIS MOD16A2 product](https://doi.org/10.5067/MODIS/MOD16A2.006) provides terrestrial evapotranspiration (ET) and PET estimates every 8 days across the entire globe.
+- And we've also previously used NASA's precipitation data from [the Global Precipitation Monitoring (GPM) mission's IMERG-Final dataset.](https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDF_06/summary)
+
+**In this lesson, we'll prepare the datasets we need for computing the WRSI. Importantly, we will also see how to write Snakemake rules that will enable future users to quickly reproduce our data processing steps.**
+
+Specifically, we want to:
+
+1. Resample and project the land-cover data onto a 1-km EASE-Grid 2.0, for easy comparison to other datasets.
+-->
+## አጠቃላይ እይታ
+
+የውሃ ፍላጎት እርካታ መለኪያን (water requirement satisfaction index, WRSI) ለማስላት የሚከተሉት መረጃዎች ያስፈልጉናል፦
+
+- የመሬት ሽፋን (land cover) ካርታ (በጥናት አካባቢያችን ውስጥ የእርሻ መሬቶች የት እንደሚገኙ ለመለየት ይረዳናል)
+- ሊኖር የሚችል ትነትና የዕፅዋት ትንፋሽ (PET)
+- ዝናብ (precipitation)
+
+ለእያንዳንዳቸው ልንጠቀምበት የምንችል የNASA ምርት አለ፦
+
+- [የMODIS MCD12Q1 የመረጃ ስብስብ](https://doi.org/10.5067/MODIS/MCD12Q1.061) በMODIS ሳይኑሶይዳል ፍርግርግ (sinusoidal grid) ላይ የእያንዳንዱን 500-m ፒክሰል የመሬት ሽፋን መደብ ይገልጻል።
+- ቀደም ሲል እንዳየነው፣ [የMODIS MOD16A2 ምርት](https://doi.org/10.5067/MODIS/MOD16A2.006) ለመላው ዓለም በየ8 ቀኑ የየብስ ትነትና የዕፅዋት ትንፋሽ (evapotranspiration, ET) እና የPET ግምቶችን ያቀርባል።
+- እንዲሁም ቀደም ሲል የNASAን የዝናብ መረጃ [ከGlobal Precipitation Monitoring (GPM) ተልዕኮ የIMERG-Final የመረጃ ስብስብ](https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDF_06/summary) ተጠቅመናል።
+
+**በዚህ ትምህርት WRSIን ለማስላት የሚያስፈልጉንን የመረጃ ስብስቦች እናዘጋጃለን። ከዚህም በላይ ወደፊት ሌሎች ተጠቃሚዎች የመረጃ ማቀናበሪያ ደረጃዎቻችንን በፍጥነት መድገም እንዲችሉ የSnakemake ደንቦችን (rules) እንዴት እንደምንጽፍ እንመለከታለን።**
+
+በተለይም የሚከተለውን ማድረግ እንፈልጋለን፦
+
+1. የመሬት ሽፋን መረጃውን ከሌሎች የመረጃ ስብስቦች ጋር በቀላሉ ለማነጻጸር እንዲያመች ዳግም ናሙና መውሰድ (resample) እና ወደ 1-km EASE-Grid 2.0 ፕሮጀክሽን መቀየር (project)።
+
+<<<SEG c3 markdown>>>
+<!-- EN
+---
+
+## Getting the data we need
+
+We'll continue to use the `earthaccess` library for programmatic access to NASA Earthdata Search. Recall that the `earthaccess.search_data()` function has a `bounding_box` argument that allows us to search for datasets that fall within a rectangular bounding box, defined by latitude-longitude coordinates.
+
+```python
+help(earthaccess.search_data)
+```
+
+```
+**bounding_box**: a tuple representing spatial bounds in the form
+    `(lower_left_lon, lower_left_lat, upper_right_lon, upper_right_lat)`
+```
+
+We'll define our bounding box, `bbox`, for our study area, a part of Northern Africa centered on Algeria.
+-->
+---
+
+## የሚያስፈልገንን መረጃ ማግኘት
+
+NASA Earthdata Searchን በፕሮግራም አማካይነት ለመጠቀም የ`earthaccess` ላይብረሪ (library) መጠቀማችንን እንቀጥላለን። የ`earthaccess.search_data()` ፋንክሽን (function) `bounding_box` የሚባል አርጉመንት (argument) እንዳለው ያስታውሱ፤ ይህ አርጉመንት በኬክሮስና በኬንትሮስ (latitude-longitude) መጋጠሚያዎች በተገለጸ አራት ማዕዘን የወሰን ሳጥን (bounding box) ውስጥ የሚወድቁ የመረጃ ስብስቦችን (datasets) ለመፈለግ ያስችለናል።
+
+```python
+help(earthaccess.search_data)
+```
+
+```
+**bounding_box**: a tuple representing spatial bounds in the form
+    `(lower_left_lon, lower_left_lat, upper_right_lon, upper_right_lat)`
+```
+
+ለጥናት አካባቢያችን፣ ማለትም አልጄሪያን መሃል ላደረገው የሰሜን አፍሪካ ክፍል፣ የወሰን ሳጥናችንን `bbox` በሚል ስም እንገልጻለን።
+
+<<<SEG c4.L1.C0 comment>>>
+<!-- EN
+# The bounding box for our study area
+-->
+# የጥናት አካባቢያችን የወሰን ሳጥን
+
+<<<SEG c5 markdown>>>
+<!-- EN
+### Downloading a land-cover map for our study area
+
+As we begin to download the data we're going to use, we should remember to record **the Digital Object Identifier (DOI)** for each dataset. DOIs not only allow us to properly cite the dataset and give its authors due credit; they allow others to accurately identify the dataset we used. For the MODIS MCD12Q1 land-cover data, the DOI is:
+
+- DOI: https://doi.org/10.5067/MODIS/MCD12Q1.061
+-->
+### ለጥናት አካባቢያችን የመሬት ሽፋን ካርታ ማውረድ
+
+የምንጠቀምበትን መረጃ ማውረድ ስንጀምር የእያንዳንዱን የመረጃ ስብስብ **የዲጂታል ቁስ መለያ (Digital Object Identifier, DOI)** መመዝገብ እንዳለብን ማስታወስ ይገባናል። DOI የመረጃ ስብስቡን በአግባቡ እንድንጠቅስና ለአዘጋጆቹ የሚገባቸውን እውቅና እንድንሰጥ ብቻ ሳይሆን፣ ሌሎች ሰዎችም የተጠቀምንበትን የመረጃ ስብስብ በትክክል እንዲለዩ ያስችላል። የMODIS MCD12Q1 የመሬት ሽፋን መረጃ DOI የሚከተለው ነው፦
+
+- DOI: https://doi.org/10.5067/MODIS/MCD12Q1.061
+
+<<<SEG c6.L1.C0 comment>>>
+<!-- EN
+# Note that TIME_PERIOD refers to one of our global variables, defined at the top of the script
+-->
+# TIME_PERIOD በስክሪፕቱ መጀመሪያ ላይ ከተገለጹት ዓለም አቀፍ ተለዋዋጮቻችን (global variables) አንዱ መሆኑን ልብ ይበሉ
+
+<<<SEG c7 markdown>>>
+<!-- EN
+There are two results because our `TIME_PERIOD` spans two years.
+-->
+`TIME_PERIOD` ሁለት ዓመታትን ስለሚሸፍን ሁለት ውጤቶች አግኝተናል።
+
+<<<SEG c9 markdown>>>
+<!-- EN
+As we start to think about a reproducible data-processing pipeline, one thing we might want to avoid is having to re-download large datasets. If the data already exist, let's not download the data again. 
+
+Because we were careful to create separate directories for our datasets, a simple check for the existence of files can be used to determine if we need to download any data. Recall that the `glob.glob()` function will list the contents of our directory search, where the `*` character is a wildcard matching any characters in a filename:
+-->
+ሊደገም የሚችል የመረጃ ማቀናበሪያ የሥራ ሂደት (workflow ወይም pipeline) ስናቅድ፣ ልናስወግደው ከምንፈልገው ነገር አንዱ ትልልቅ የመረጃ ስብስቦችን ደጋግሞ ማውረድ ነው። መረጃው ቀድሞውኑ ካለ እንደገና አናውርደው።
+
+ለእያንዳንዱ የመረጃ ስብስብ የተለየ ፎልደር በጥንቃቄ ስለፈጠርን፣ ምንም መረጃ ማውረድ ያስፈልገን እንደሆነ ለመወሰን ፋይሎቹ መኖራቸውን በቀላሉ መፈተሽ ይበቃናል። የ`glob.glob()` ፋንክሽን በፎልደሩ ውስጥ ከፍለጋችን ጋር የሚዛመዱትን ይዘቶች እንደሚዘረዝር ያስታውሱ፤ በዚህ ፍለጋ `*` የሚለው ምልክት በፋይል ስም ውስጥ ካሉ ማናቸውም ፊደላት ጋር የሚዛመድ ዋይልድካርድ (wildcard) ነው፦
+
+<<<SEG c10.L1.C0 comment>>>
+<!-- EN
+# This is the directory we're searching
+-->
+# የምንፈልግበት ፎልደር ይህ ነው
+
+<<<SEG c11.L1.C0 comment>>>
+<!-- EN
+# Only download the files once; i.e., if we haven't already downloaded any
+-->
+# ፋይሎቹን አንድ ጊዜ ብቻ እናውርድ፤ ማለትም ገና ምንም ካላወረድን ብቻ
+
+<<<SEG c12 markdown>>>
+<!-- EN
+**We'll use the `py4eos` library, [which we saw earlier in Module 3,](https://github.com/OpenClimateScience/M3-Open-Science-for-Water-Resources) to open the MODIS MCD12Q1 land-cover dataset for 2023.**
+-->
+**[በሞጁል 3 ያየነውን](https://github.com/OpenClimateScience/M3-Open-Science-for-Water-Resources) የ`py4eos` ላይብረሪ በመጠቀም የ2023 የMODIS MCD12Q1 የመሬት ሽፋን የመረጃ ስብስብን እንከፍታለን።**
+
+<<<SEG c14 markdown>>>
+<!-- EN
+Next, we want to get the land-cover dataset as a `rasterio` dataset. We're using the `"LC_Type5"` dataset, which is just one of multiple land-cover classifications that are available in MODIS MCD12Q1.
+-->
+በመቀጠል የመሬት ሽፋን የመረጃ ስብስቡን እንደ `rasterio` የመረጃ ስብስብ ማግኘት እንፈልጋለን። የምንጠቀመው `"LC_Type5"` የተባለውን የመረጃ ስብስብ ነው፤ ይህም በMODIS MCD12Q1 ውስጥ ከሚገኙ በርካታ የመሬት ሽፋን አመዳደቦች (classifications) አንዱ ብቻ ነው።
+
+<<<SEG c16.L3.C0 comment>>>
+<!-- EN
+# Plot a preview
+-->
+# ቅድመ እይታውን በግራፍ እናሳይ
+
+<<<SEG c17 markdown>>>
+<!-- EN
+### Projecting the land-cover data
+
+Next, we want to project the land-cover data onto a 1-km EASE-Grid 2.0. It can be difficult to calculate the new width and height of a raster dataset after projection, so we use [the `calculate_default_transform()` function](https://rasterio.readthedocs.io/en/latest/api/rasterio.warp.html#rasterio.warp.calculate_default_transform) in the `rasterio.warp` module to figure this out.
+
+In `calculate_default_transform()`, we need to tell it the coordinate reference system (CRS) of our dataset, the new CRS we want, the current width and height, and the spatial bounds of the raster (given by `lc_raster.bounds`). The output from this function is a 3-element tuple, so we can assign the output to three variables. The last two are the new `width` and `height` of the projected raster. The first output, `new_transform`, contains other important information about the new, projected raster we're going to create.
+
+&#x1F449; Note that a typical MODIS 500-m resolution tile is 2,400 rows by 2,400 columns. Therefore, if we were to resample the data to 1-km resolution (i.e., pixels twice as large), there should be half as many rows and columns. That is, the output shape of the array should be `(1200, 1200)`. Below, this is the shape we provide to `calculate_default_transform()`.
+-->
+### የመሬት ሽፋን መረጃውን ፕሮጀክሽን መቀየር
+
+በመቀጠል የመሬት ሽፋን መረጃውን ወደ 1-km EASE-Grid 2.0 ፕሮጀክሽን መቀየር እንፈልጋለን። ፕሮጀክሽኑ ከተቀየረ በኋላ የራስተር የመረጃ ስብስቡን አዲስ ስፋትና ቁመት ማስላት አስቸጋሪ ሊሆን ይችላል፤ ስለዚህ ይህንን ለማወቅ በ`rasterio.warp` ሞጁል ውስጥ የሚገኘውን [የ`calculate_default_transform()` ፋንክሽን](https://rasterio.readthedocs.io/en/latest/api/rasterio.warp.html#rasterio.warp.calculate_default_transform) እንጠቀማለን።
+
+ለ`calculate_default_transform()` የመረጃ ስብስባችንን የመጋጠሚያ ማጣቀሻ ሥርዓት (coordinate reference system, CRS)፣ የምንፈልገውን አዲሱን CRS፣ አሁን ያለውን ስፋትና ቁመት እንዲሁም የራስተሩን የቦታ ወሰኖች (በ`lc_raster.bounds` የሚገኙትን) መንገር አለብን። የዚህ ፋንክሽን ውጤት ባለ 3 አባላት ቱፕል (tuple) ስለሆነ ውጤቱን ለሦስት ተለዋዋጮች መመደብ እንችላለን። የመጨረሻዎቹ ሁለቱ ፕሮጀክሽኑ የተቀየረው ራስተር አዲሱ `width` (ስፋት) እና `height` (ቁመት) ናቸው። የመጀመሪያው ውጤት `new_transform` ደግሞ ልንፈጥረው ስላሰብነው አዲሱ ራስተር ሌሎች ጠቃሚ መረጃዎችን ይዟል።
+
+&#x1F449; አንድ የተለመደ የMODIS 500-m ጥራት ያለው ታይል (tile) 2,400 ረድፎችና 2,400 ዓምዶች እንዳሉት ልብ ይበሉ። ስለዚህ መረጃውን ወደ 1-km ጥራት (ማለትም ጎናቸው በእጥፍ የሚረዝም ፒክሰሎች) ዳግም ናሙና ብንወስድ፣ የረድፎቹና የዓምዶቹ ቁጥር በግማሽ መቀነስ አለበት። በሌላ አነጋገር የውጤቱ አሬይ (array) ቅርጽ `(1200, 1200)` መሆን አለበት። ከዚህ በታች ለ`calculate_default_transform()` የምንሰጠው ይህንኑ ቅርጽ ነው።
+
+<<<SEG c18.L1.C0 comment>>>
+<!-- EN
+# NOTE: 6933 is the EPSG code for the global EASE-Grid 2.0 projection
+-->
+# ማሳሰቢያ፦ 6933 የዓለም አቀፉ EASE-Grid 2.0 ፕሮጀክሽን የEPSG ኮድ ነው
+
+<<<SEG c19 markdown>>>
+<!-- EN
+Now we're ready to project our land-cover raster using the `project()` function from the `rasterio.warp` module. There are a few of things to note about our code here:
+
+- We need to open an output file to write data into; we use `rasterio.open()` for this and give it the file mode `'w+'` so that we can both write and read data.
+- The datatype, or `dtype`, we use in `np.uint8` for 8-bit unsigned integer. 
+- We used `Resampling.mode`, or majority resampling, because the numbers in our land-cover raster represent land-cover categories and shouldn't be interpolated as if they are regular numbers.
+- The output file, `OUTPUT_LC_FILENAME`, defined at the top of this notebook, will be a GeoTIFF because we gave if the `.tiff` file extension.
+-->
+አሁን የ`rasterio.warp` ሞጁል `project()` ፋንክሽንን በመጠቀም የመሬት ሽፋን ራስተራችንን ፕሮጀክሽን ለመቀየር ዝግጁ ነን። በኮዳችን ውስጥ ልብ ልንላቸው የሚገቡ ጥቂት ነገሮች አሉ፦
+
+- መረጃ የምንጽፍበት የውጤት ፋይል መክፈት አለብን፤ ለዚህም `rasterio.open()`ን እንጠቀማለን። መረጃ መጻፍም ማንበብም እንድንችል `'w+'` የሚለውን የፋይል ሁነታ (file mode) እንሰጠዋለን።
+- የምንጠቀመው የመረጃ ዓይነት (datatype ወይም `dtype`) `np.uint8`፣ ማለትም ባለ 8-ቢት ምልክት አልባ ኢንቲጀር (unsigned integer) ነው።
+- `Resampling.mode`ን፣ ማለትም በብዙኃኑ እሴት ላይ የተመሠረተ ዳግም ናሙና (majority resampling)፣ የተጠቀምነው በመሬት ሽፋን ራስተራችን ውስጥ ያሉት ቁጥሮች የመሬት ሽፋን መደቦችን ስለሚወክሉ ነው፤ እንደ ተራ ቁጥሮች ኢንተርፖሌሽን (interpolation) ሊደረግባቸው አይገባም።
+- በዚህ ኖትቡክ መጀመሪያ ላይ የተገለጸው የውጤት ፋይል `OUTPUT_LC_FILENAME` የ`.tiff` ቅጥያ (file extension) ስለሰጠነው GeoTIFF ይሆናል።
+
+<<<SEG c20.L1.C0 comment>>>
+<!-- EN
+# See more at: https://rasterio.readthedocs.io/en/stable/topics/resampling.html
+-->
+# ተጨማሪ መረጃ፦ https://rasterio.readthedocs.io/en/stable/topics/resampling.html
+
+<<<SEG c20.L7.C0 comment>>>
+<!-- EN
+# Writing the new array to the file
+-->
+# አዲሱን አሬይ ወደ ፋይሉ መጻፍ
+
+<<<SEG c21 markdown>>>
+<!-- EN
+Finally, we convert our land-cover map to a binary croplands map, where 1 indicates croplands are present and 0 otherwise. According to [the MODIS MCD12Q1 User Guide,](https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf) in the `"LC_Type5"` classification, croplands are originally represented by the number 7.
+-->
+በመጨረሻም የመሬት ሽፋን ካርታችንን ወደ ሁለትዮሽ (binary) የእርሻ መሬት ካርታ እንቀይራለን፤ በዚህ ካርታ 1 የእርሻ መሬት መኖሩን፣ 0 ደግሞ አለመኖሩን ያሳያል። [በMODIS MCD12Q1 የተጠቃሚ መመሪያ](https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf) መሠረት፣ በ`"LC_Type5"` አመዳደብ የእርሻ መሬቶች በመነሻው መረጃ ውስጥ በቁጥር 7 ይወከላሉ።
+
+<<<SEG c22.L3.C0 comment>>>
+<!-- EN
+# Create a binary array where Croplands==1, 0 for everything else
+-->
+# የእርሻ መሬት (Croplands)==1፣ ሌላው ሁሉ 0 የሆነበት ሁለትዮሽ አሬይ መፍጠር
+
+<<<SEG c23 markdown>>>
+<!-- EN
+Finally, we're going to overwrite the contents of the output GeoTIFF file we just created, replacing the land-cover map with our new Croplands map. We can do this because the necessary data type (and spatial characteristics) of the data are the same.
+-->
+በመጨረሻም አሁን የፈጠርነውን የGeoTIFF ውጤት ፋይል ይዘት በአዲሱ የእርሻ መሬት ካርታችን ደርበን እንጽፈዋለን (overwrite)፤ ማለትም የመሬት ሽፋን ካርታውን በእርሻ መሬት ካርታው እንተካዋለን። ይህን ማድረግ የምንችለው የሚያስፈልገው የመረጃ ዓይነትም ሆነ የመረጃው የቦታ ባሕርያት ተመሳሳይ ስለሆኑ ነው።
+
+<<<SEG c25 markdown>>>
+<!-- EN
+---
+
+## Our first Snakefile
+
+Now that we've figured out how to process our land-cover data, let's use Snakemake to generate a rule so that it will be easy to do this again.
+
+Let's create a `Snakefile` with the following rule:
+
+```
+rule download_data:
+    params:
+        dir_mcd12q1="data/MCD12Q1"
+    script:
+        "workflows/download_data.py"
+```
+
+This is a high-level description of our first task: downloading the land-cover data. Earlier we used the `shell` keyword in a Snakemake rule to execute arbitrary command-line statements. Instead of `shell`, we are now using the `script` keyword to indicate that Snakemake should run a Python script when executing the rule. Snakemake knows the script is a Python script because of the file extension.
+
+&#x1F449; **Note that the file paths are relative to the location of the Snakefile.**
+
+&#x1F449; **Note the `params` keyword.** This is how we can pass global variables from our Snakefile to the script we want to run. This is very important as it avoids duplicated or conflicting information. In this case, we want to specify the download directory (where MCD12Q1 data will be stored) in one place.
+-->
+---
+
+## የመጀመሪያው Snakefile
+
+የመሬት ሽፋን መረጃችንን እንዴት እንደምናቀናብር ካወቅን በኋላ፣ ይህንን ሥራ በቀላሉ መድገም እንድንችል Snakemake በመጠቀም አንድ ደንብ (rule) እንፍጠር።
+
+የሚከተለውን ደንብ የያዘ `Snakefile` እንፍጠር፦
+
+```
+rule download_data:
+    params:
+        dir_mcd12q1="data/MCD12Q1"
+    script:
+        "workflows/download_data.py"
+```
+
+ይህ የመጀመሪያው ተግባራችን (task)፣ ማለትም የመሬት ሽፋን መረጃውን የማውረድ ሥራ፣ አጠቃላይ (ከፍተኛ ደረጃ) መግለጫ ነው። ቀደም ሲል በSnakemake ደንብ ውስጥ ማንኛውንም የትዕዛዝ መስመር (command line) ትዕዛዝ ለማስኬድ `shell` የሚለውን ቁልፍ ቃል (keyword) ተጠቅመን ነበር። አሁን ግን በ`shell` ፋንታ `script` የሚለውን ቁልፍ ቃል እንጠቀማለን፤ ይህም Snakemake ደንቡን ሲያስኬድ የPython ስክሪፕት ማስኬድ እንዳለበት ያመለክታል። Snakemake ስክሪፕቱ የPython ስክሪፕት መሆኑን የሚያውቀው ከፋይሉ ቅጥያ ነው።
+
+&#x1F449; **የፋይል መንገዶቹ (paths) Snakefile ካለበት ቦታ አንጻር የተገለጹ መሆናቸውን ልብ ይበሉ።**
+
+&#x1F449; **`params` የሚለውን ቁልፍ ቃል ልብ ይበሉ።** ዓለም አቀፍ ተለዋዋጮችን ከSnakefile ወደምናስኬደው ስክሪፕት የምናስተላልፈው በዚህ መንገድ ነው። ይህ የተደጋገመ ወይም እርስ በርሱ የሚጋጭ መረጃ እንዳይኖር ስለሚያደርግ እጅግ አስፈላጊ ነው። በዚህ ምሳሌ የማውረጃ ፎልደሩን (የMCD12Q1 መረጃ የሚቀመጥበትን ቦታ) በአንድ ቦታ ብቻ መግለጽ እንፈልጋለን።
+
+<<<SEG c26 markdown>>>
+<!-- EN
+#### &#x1F3C1; Challenge: Writing the download script
+
+Our Snakemake rule, above, requires that we have a Python script called `download_data.py`. Write this Python script, based on the steps we took above to download the land-cover data. 
+
+**In your Python script, you can access `params`.** Every key-value pair we write into `params` is available in our Python script through `snakemake.params`. For example, when we want to download data to a specific directory, we might write:
+
+```python
+earthaccess.download(results, snakemake.params.dir_mcd12q1)
+```
+
+[**Compare your version of `download_data.py` to our script.**](https://github.com/OpenClimateScience/M5-Open-Science-for-Crops/blob/main/notebooks/workflows/download_data_v1.py)
+
+#### &#x1F6A9; <span style="color:red">Pay Attention</red>
+
+`snakemake.params` is *injected* into our Python code when Snakemake executes the script. **Do not add `import snakemake` to your script. This will not do what you think it does and it will cause an error.**
+-->
+#### &#x1F3C1; ተግዳሮት፦ የማውረጃ ስክሪፕቱን መጻፍ
+
+ከላይ ያለው የSnakemake ደንባችን `download_data.py` የሚባል የPython ስክሪፕት እንዲኖረን ይጠይቃል። የመሬት ሽፋን መረጃውን ለማውረድ ከላይ በወሰድናቸው ደረጃዎች ላይ በመመሥረት ይህንን የPython ስክሪፕት ይጻፉ።
+
+**በPython ስክሪፕትዎ ውስጥ `params`ን መጠቀም ይችላሉ።** በ`params` ውስጥ የምንጽፈው እያንዳንዱ የቁልፍ-እሴት ጥንድ (key-value pair) በPython ስክሪፕታችን ውስጥ በ`snakemake.params` በኩል ይገኛል። ለምሳሌ መረጃን ወደ አንድ የተወሰነ ፎልደር ማውረድ ስንፈልግ እንዲህ ልንጽፍ እንችላለን፦
+
+```python
+earthaccess.download(results, snakemake.params.dir_mcd12q1)
+```
+
+[**የእርስዎን `download_data.py` ከእኛ ስክሪፕት ጋር ያነጻጽሩ።**](https://github.com/OpenClimateScience/M5-Open-Science-for-Crops/blob/main/notebooks/workflows/download_data_v1.py)
+
+#### &#x1F6A9; <span style="color:red">ልብ ይበሉ</red>
+
+Snakemake ስክሪፕቱን ሲያስኬድ `snakemake.params` ወደ Python ኮዳችን *ይገባል* (injected)። **`import snakemake` የሚለውን ወደ ስክሪፕትዎ አይጨምሩ። ይህ እርስዎ የሚያስቡትን አያደርግም፤ እንዲያውም ስህተት ያስከትላል።**
+
+<<<SEG c27 markdown>>>
+<!-- EN
+### Executing our first rule
+
+To run our `download_data` rule, we need to be in the same directory as our `Snakefile`.
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; All Operating Systems
+
+To execute our rule:
+
+```sh
+snakemake --cores=1 download_data
+```
+-->
+### የመጀመሪያውን ደንባችንን ማስኬድ
+
+የ`download_data` ደንባችንን ለማስኬድ `Snakefile` ባለበት ፎልደር ውስጥ መሆን አለብን።
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; ለሁሉም ኦፐሬቲንግ ሲስተሞች
+
+ደንባችንን ለማስኬድ፦
+
+```sh
+snakemake --cores=1 download_data
+```
+
+<<<SEG c28 markdown>>>
+<!-- EN
+---
+
+## Adding a data processing task
+
+The next step is to process our land-cover data. Let's write a new rule in our `Snakefile`:
+
+```
+rule process_land_cover:
+    input:
+        "data/MCD12Q1/MCD12Q1.A2023001.h18v05.061.2024252125305.hdf"
+    output:
+        "data/processed/MODIS_MCD12Q1_Type5_cereal_croplands_h18v05_2023.tiff"
+    script:
+        "workflows/process_land_cover.py"
+```
+
+Hopefully the meaning of this rule is self-evident. To process our land-cover data we have a specific input file that is transformed into a specific output file based on a named Python script.
+
+&#x1F449; [**Take a look at the `process_land_cover.py` script we wrote.**](https://github.com/OpenClimateScience/M5-Open-Science-for-Crops/blob/main/notebooks/workflows/process_land_cover.py) We copied all the code we wrote above and put it into a single script.
+
+### Input and output files
+
+Note that our new rule has `input` and `output` keywords. These have special meanings in Snakemake.
+
+- A rule *cannot be executed* if any of the input files in `input` do not exist.
+- A rule *won't be executed* if all of the output files in `output` exist. Snakemake only runs rules that have targets (output files) that have yet to be generated.
+
+In `process_land_cover.py`, we can access the input and output files specified by the `input` and `output` keywords in our rule. In our Python script, these are known as `snakemake.input` and `snakemake.output`. So, for example, we can read out input file by writing something like:
+
+```python
+hdf = py4eos.read_file(snakemake.input[0], platform = 'MODIS')
+```
+
+**Note that we write `snakemake.input[0]` because there can be multiple inputs!** There can also be multiple outputs. So, when we're ready to create the output raster, we'll write:
+
+```python
+output_raster = rasterio.open(
+    snakemake.output[0], 'w+', count = 1, width = width, height = height,
+    dtype = np.uint8, crs = pyproj.CRS(6933), transform = new_transform)
+```
+
+In each case, we're accessing the first (and only) element of the `input` or `output` list.
+
+#### &#x1F6A9; <span style="color:red">Pay Attention</red>
+
+`snakemake.input` and `snakemake.output` are *injected* into our Python code when Snakemake executes the script. **Do not add `import snakemake` to your script. This will not do what you think it does and it will cause an error.**
+
+
+### Tasks that have already completed
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; All Operating Systems
+
+To execute our rule:
+
+```sh
+snakemake --cores=1 process_land_cover
+```
+
+**What happens if you try to execute the rule again, after the first time?** You should see something like this:
+
+```
+Assuming unrestricted shared filesystem usage.
+host: Gullveig
+Building DAG of jobs...
+Nothing to be done (all requested files are present and up to date).
+```
+
+Here, Snakemake is telling us that every file in `output` already exists. Therefore, there is nothing new to be done. This is a sensible default, since we only need to create each output file one time.
+
+If you want to re-run one more or rules regardless of whether the output file(s) already exist, you can add the `--force` option:
+
+```sh
+snakemake --force --cores=1 process_land_cover
+```
+-->
+---
+
+## የመረጃ ማቀናበሪያ ተግባር ማከል
+
+ቀጣዩ ደረጃ የመሬት ሽፋን መረጃችንን ማቀናበር ነው። በ`Snakefile` ውስጥ አዲስ ደንብ እንጻፍ፦
+
+```
+rule process_land_cover:
+    input:
+        "data/MCD12Q1/MCD12Q1.A2023001.h18v05.061.2024252125305.hdf"
+    output:
+        "data/processed/MODIS_MCD12Q1_Type5_cereal_croplands_h18v05_2023.tiff"
+    script:
+        "workflows/process_land_cover.py"
+```
+
+የዚህ ደንብ ትርጉም በራሱ ግልጽ እንደሆነ ተስፋ እናደርጋለን። የመሬት ሽፋን መረጃችንን ለማቀናበር፣ አንድ የተወሰነ የግብዓት ፋይል (input file) በስሙ በተጠቀሰ የPython ስክሪፕት አማካይነት ወደ አንድ የተወሰነ የውጤት ፋይል (output file) ይቀየራል።
+
+&#x1F449; [**የጻፍነውን `process_land_cover.py` ስክሪፕት ይመልከቱ።**](https://github.com/OpenClimateScience/M5-Open-Science-for-Crops/blob/main/notebooks/workflows/process_land_cover.py) ከላይ የጻፍነውን ኮድ በሙሉ ገልብጠን በአንድ ስክሪፕት ውስጥ አስቀምጠነዋል።
+
+### የግብዓት እና የውጤት ፋይሎች
+
+አዲሱ ደንባችን `input` እና `output` የሚባሉ ቁልፍ ቃላት እንዳሉት ልብ ይበሉ። እነዚህ ቁልፍ ቃላት በSnakemake ውስጥ ልዩ ትርጉም አላቸው።
+
+- በ`input` ውስጥ ከተዘረዘሩት የግብዓት ፋይሎች አንዱም እንኳ ከሌለ ደንቡ *ሊፈጸም አይችልም*።
+- በ`output` ውስጥ የተዘረዘሩት የውጤት ፋይሎች በሙሉ ካሉ ደንቡ *አይፈጸምም*። Snakemake የሚያስኬደው ዒላማዎቻቸው (targets፣ ማለትም የውጤት ፋይሎቻቸው) ገና ያልተፈጠሩ ደንቦችን ብቻ ነው።
+
+በ`process_land_cover.py` ውስጥ በደንባችን `input` እና `output` ቁልፍ ቃላት የተገለጹትን የግብዓትና የውጤት ፋይሎች መጠቀም እንችላለን። በPython ስክሪፕታችን ውስጥ እነዚህ `snakemake.input` እና `snakemake.output` በመባል ይታወቃሉ። ስለዚህ ለምሳሌ የግብዓት ፋይላችንን እንደሚከተለው በመጻፍ ማንበብ እንችላለን፦
+
+```python
+hdf = py4eos.read_file(snakemake.input[0], platform = 'MODIS')
+```
+
+**`snakemake.input[0]` ብለን የምንጽፈው ከአንድ በላይ ግብዓት ሊኖር ስለሚችል መሆኑን ልብ ይበሉ!** ከአንድ በላይ ውጤትም ሊኖር ይችላል። ስለዚህ የውጤት ራስተሩን ለመፍጠር ስንዘጋጅ እንዲህ እንጽፋለን፦
+
+```python
+output_raster = rasterio.open(
+    snakemake.output[0], 'w+', count = 1, width = width, height = height,
+    dtype = np.uint8, crs = pyproj.CRS(6933), transform = new_transform)
+```
+
+በሁለቱም ሁኔታዎች የ`input` ወይም የ`output` ሊስት (list) የመጀመሪያውን (እና ብቸኛውን) አባል እየወሰድን ነው።
+
+#### &#x1F6A9; <span style="color:red">ልብ ይበሉ</red>
+
+Snakemake ስክሪፕቱን ሲያስኬድ `snakemake.input` እና `snakemake.output` ወደ Python ኮዳችን *ይገባሉ* (injected)። **`import snakemake` የሚለውን ወደ ስክሪፕትዎ አይጨምሩ። ይህ እርስዎ የሚያስቡትን አያደርግም፤ እንዲያውም ስህተት ያስከትላል።**
+
+
+### ቀድሞ የተጠናቀቁ ተግባራት
+
+#### &#x1FA9F; &#x1F34E; &#x1F427; ለሁሉም ኦፐሬቲንግ ሲስተሞች
+
+ደንባችንን ለማስኬድ፦
+
+```sh
+snakemake --cores=1 process_land_cover
+```
+
+**ደንቡን ለመጀመሪያ ጊዜ ካስኬዱ በኋላ እንደገና ለማስኬድ ቢሞክሩ ምን ይሆናል?** የሚከተለውን የመሰለ መልእክት ማየት አለብዎት፦
+
+```
+Assuming unrestricted shared filesystem usage.
+host: Gullveig
+Building DAG of jobs...
+Nothing to be done (all requested files are present and up to date).
+```
+
+እዚህ ላይ Snakemake በ`output` ውስጥ ያለው እያንዳንዱ ፋይል ቀድሞውኑ መኖሩን እየነገረን ነው። ስለዚህ የሚሠራ አዲስ ነገር የለም። እያንዳንዱን የውጤት ፋይል መፍጠር የሚያስፈልገን አንድ ጊዜ ብቻ ስለሆነ ይህ ምክንያታዊ ነባሪ (default) ባሕርይ ነው።
+
+የውጤት ፋይሉ (ወይም ፋይሎቹ) ቀድሞ ቢኖሩም ባይኖሩም አንድ ወይም ከዚያ በላይ ደንቦችን እንደገና ማስኬድ ከፈለጉ `--force` የሚለውን አማራጭ ማከል ይችላሉ፦
+
+```sh
+snakemake --force --cores=1 process_land_cover
+```
+
+<<<SEG c29 markdown>>>
+<!-- EN
+---
+
+## Downloading ET data
+
+[We previously used the Hargreave's equation (Module 2)](https://github.com/OpenClimateScience/M2-Computational-Climate-Science/blob/main/notebooks/04_Processing_Long_Climate_Data_Records.ipynb) to compute PET, but we could also get PET data from NASA's satellite-based ET algorithm, MODIS MOD16, [as we did in Module 3.](https://github.com/OpenClimateScience/M3-Open-Science-for-Water-Resources)
+
+In this lesson we'll use PET estimates from [the VIIRS VNP16A2 product](https://dx.doi.org/10.5067/VIIRS/VNP16A2GF.002), which uses the MODIS MOD16 algorithm but is based on data from the newer VIIRS sensor. Both MODIS and VIIRS ET data are available in "gap-filled" (GF) versions, so the short name we use for this product is `'VNP16A2GF'`.
+-->
+---
+
+## የET መረጃ ማውረድ
+
+[ቀደም ሲል PETን ለማስላት የHargreaves ቀመርን ተጠቅመን ነበር (ሞጁል 2)](https://github.com/OpenClimateScience/M2-Computational-Climate-Science/blob/main/notebooks/04_Processing_Long_Climate_Data_Records.ipynb)፤ ሆኖም የPET መረጃን [በሞጁል 3 እንዳደረግነው](https://github.com/OpenClimateScience/M3-Open-Science-for-Water-Resources) በሳተላይት ላይ ከተመሠረተው የNASA የET ስልተ ቀመር (algorithm)፣ ከMODIS MOD16፣ ማግኘትም እንችላለን።
+
+በዚህ ትምህርት [ከVIIRS VNP16A2 ምርት](https://dx.doi.org/10.5067/VIIRS/VNP16A2GF.002) የተገኙ የPET ግምቶችን እንጠቀማለን። ይህ ምርት የMODIS MOD16 ስልተ ቀመርን ይጠቀማል፤ ነገር ግን የተመሠረተው ከአዲሱ የVIIRS ዳሳሽ (sensor) በተገኘ መረጃ ላይ ነው። የMODIS እና የVIIRS የET መረጃዎች ሁለቱም ክፍተታቸው የተሞላ («gap-filled»፣ GF) ስሪት አላቸው፤ ስለዚህ ለዚህ ምርት የምንጠቀመው አጭር ስም `'VNP16A2GF'` ነው።
+
+<<<SEG c31 markdown>>>
+<!-- EN
+Like many MODIS and VIIRS data products, VNP16A2 comes in 8-day composites. There are 46 8-day periods in a single year and our study's time period, `TIME_PERIOD`, spans one year. But, when we check the length of `results`, we can see that there are 47 granules. This is because our results include the final 8-day period that starts on the final day of our time series. In general, it's a good idea to check the length of the results from `earthaccess.search_data()`.
+-->
+እንደ ብዙዎቹ የMODIS እና የVIIRS የመረጃ ምርቶች ሁሉ VNP16A2ም የሚቀርበው በ8 ቀን ጥምሮች (composites) ነው። በአንድ ዓመት ውስጥ 46 የ8 ቀን ጊዜያት አሉ፤ የጥናታችን የጊዜ ወሰን `TIME_PERIOD` ደግሞ አንድ ዓመት ይሸፍናል። ነገር ግን የ`results`ን ርዝመት ስንፈትሽ 47 ግራኑሎች (granules) እንዳሉ እናያለን። ይህ የሆነው ውጤታችን በጊዜ ተከታታይ መረጃችን (time series) የመጨረሻ ቀን የሚጀምረውን የመጨረሻውን የ8 ቀን ጊዜ ስለሚጨምር ነው። በአጠቃላይ ከ`earthaccess.search_data()` የሚገኙትን ውጤቶች ብዛት መፈተሽ ጥሩ ልማድ ነው።
+
+<<<SEG c32.L1.C0 comment>>>
+<!-- EN
+# Check that we're getting the expected number of granules
+-->
+# የጠበቅነውን ያህል ግራኑሎች ማግኘታችንን እናረጋግጥ
+
+<<<SEG c33 markdown>>>
+<!-- EN
+As before, we'll only download the data if they haven't been downloaded before.
+-->
+እንደበፊቱ ሁሉ መረጃውን የምናወርደው ከዚህ በፊት ያልወረደ ከሆነ ብቻ ነው።
+
+<<<SEG c34.L1.C0 comment>>>
+<!-- EN
+# Only download the files once; i.e., if we haven't already downloaded any
+-->
+# ፋይሎቹን አንድ ጊዜ ብቻ እናውርድ፤ ማለትም ገና ምንም ካላወረድን ብቻ
+
+<<<SEG c35 markdown>>>
+<!-- EN
+And we'll use `py4eos` again to read the file, even though it is an HDF5 file, because we need an easy way to open the data as a raster dataset.
+-->
+ፋይሉ የHDF5 ፋይል ቢሆንም፣ መረጃውን እንደ ራስተር የመረጃ ስብስብ በቀላሉ የምንከፍትበት መንገድ ስለሚያስፈልገን ፋይሉን ለማንበብ እንደገና `py4eos`ን እንጠቀማለን።
+
+<<<SEG c37 markdown>>>
+<!-- EN
+The file contains two datasets that we're interested in:
+
+- `PET_500m` refers to the PET data
+- `ET_500m` refers to the ET data (which we'll use later)
+
+[Based on the User Guide (accessed here),](https://dx.doi.org/10.5067/VIIRS/VNP16A2GF.002) we know that both datasets have a valid range and are scaled to make the file smaller. We use `numpy.where()` to assign `np.nan` to values outside the valid range and to re-scale the valid values by `0.1`.
+-->
+ፋይሉ እኛን የሚመለከቱ ሁለት የመረጃ ስብስቦችን ይዟል፦
+
+- `PET_500m` የPET መረጃን ያመለክታል
+- `ET_500m` የET መረጃን ያመለክታል (ይህንን በኋላ እንጠቀምበታለን)
+
+[በተጠቃሚ መመሪያው (እዚህ ይገኛል) መሠረት](https://dx.doi.org/10.5067/VIIRS/VNP16A2GF.002)፣ ሁለቱም የመረጃ ስብስቦች የተወሰነ ትክክለኛ የእሴት ክልል (valid range) እንዳላቸውና የፋይሉን መጠን ለመቀነስ በሚዛን የተቀየሩ (scaled) መሆናቸውን እናውቃለን። ከትክክለኛው ክልል ውጪ ላሉ እሴቶች `np.nan`ን ለመመደብና ትክክለኛዎቹን እሴቶች በ`0.1` በማባዛት ወደ ትክክለኛ ሚዛናቸው ለመመለስ `numpy.where()`ን እንጠቀማለን።
+
+<<<SEG c38.L1.C0 comment>>>
+<!-- EN
+# Values greater than or equal to 32700 are NoData values
+-->
+# ከ32700 የሚበልጡ ወይም ከ32700 ጋር እኩል የሆኑ እሴቶች NoData (መረጃ አልባ) እሴቶች ናቸው
+
+<<<SEG c40 markdown>>>
+<!-- EN
+#### &#x1F3C1; Challenge: Updating the download script
+
+Update our `download_data` rule and the `download_data.py` script so that it also downloads the VIIRS VNP16 ET data to the correct directory, based on the example above.
+
+[**Compare your version of `download_data.py` to our script.**](https://github.com/OpenClimateScience/M5-Open-Science-for-Crops/blob/main/notebooks/workflows/download_data_v2.py) In particular, note that we have multiple params now:
+
+```
+rule download_data:
+    params:
+        dir_mcd12q1="data/MCD12Q1",
+        dir_vnp16a2="data/VNP16A2"
+```
+
+&#x1F449; Note that the comma is necessary if we have multiple rules!
+-->
+#### &#x1F3C1; ተግዳሮት፦ የማውረጃ ስክሪፕቱን ማሻሻል
+
+ከላይ ባለው ምሳሌ ላይ በመመሥረት፣ የVIIRS VNP16 ET መረጃንም ወደ ትክክለኛው ፎልደር እንዲያወርዱ የ`download_data` ደንባችንንና የ`download_data.py` ስክሪፕትን ያሻሽሉ።
+
+[**የእርስዎን `download_data.py` ከእኛ ስክሪፕት ጋር ያነጻጽሩ።**](https://github.com/OpenClimateScience/M5-Open-Science-for-Crops/blob/main/notebooks/workflows/download_data_v2.py) በተለይም አሁን ከአንድ በላይ params እንዳሉን ልብ ይበሉ፦
+
+```
+rule download_data:
+    params:
+        dir_mcd12q1="data/MCD12Q1",
+        dir_vnp16a2="data/VNP16A2"
+```
+
+&#x1F449; ከአንድ በላይ ደንቦች ሲኖሩን ኮማው (,) አስፈላጊ መሆኑን ልብ ይበሉ!
+
+<<<SEG c41 markdown>>>
+<!-- EN
+---
+
+## Resampling, projecting ET and PET data
+
+As with the land-cover data, we want to project the ET and PET data onto a 1-km EASE-Grid 2.0. This is slightly more complicated for the ET and PET data, however, as there isn't just a single NoData value; rather, all values greater than 32700 should be considered as invalid values. So, we'll need to use the `read()` method of a `rasterio` dataset to first get a `numpy` array, resampled to 1-km, then write that array into a new `rasterio` dataset before projecting.
+
+#### &#x1F3C1; Challenge
+
+**Write a function that resamples and then projects the VIIRS ET (or PET) data onto a 1-km EASE-Grid 2.0.** Use the function signature below to get started.
+
+```python
+def reproject_viirs(hdf, field, output_path = '', driver = 'MEM'):
+    '''
+    Reprojects a VIIRS ET dataset to the global EASE-Grid 2.0.
+
+    Parameters
+    ----------
+    hdf : py4eos.EOSHDF4
+        The EOSHDF4 instance connected to the VIIRS ET dataset
+    field : str
+        The name of the data variable, e.g., "ET_500m"
+    output_path : str
+        (Optional) The file path, if writing to a file on disk
+    driver : str
+        (Optional) The driver name, defaults to "MEM"
+
+    Returns
+    -------
+    rasterio.io.DatasetWriter
+    '''
+    ...
+```
+
+This is a tough problem! See our solution below.
+-->
+---
+
+## የET እና የPET መረጃን ዳግም ናሙና መውሰድና ፕሮጀክሽን መቀየር
+
+ልክ እንደ መሬት ሽፋን መረጃው ሁሉ የET እና የPET መረጃንም ወደ 1-km EASE-Grid 2.0 ፕሮጀክሽን መቀየር እንፈልጋለን። ሆኖም ለET እና ለPET መረጃ ይህ ሥራ ትንሽ የተወሳሰበ ነው፤ ምክንያቱም የNoData እሴቱ አንድ ብቻ አይደለም፤ ይልቁንም ከ32700 የሚበልጡ እሴቶች በሙሉ ልክ ያልሆኑ (invalid) እሴቶች ተደርገው መቆጠር አለባቸው። ስለዚህ በመጀመሪያ የ`rasterio` የመረጃ ስብስብን `read()` ሜተድ (method) በመጠቀም ወደ 1-km ዳግም ናሙና የተወሰደ የ`numpy` አሬይ ማግኘት፣ ከዚያም ፕሮጀክሽኑን ከመቀየራችን በፊት ያንን አሬይ ወደ አዲስ የ`rasterio` የመረጃ ስብስብ መጻፍ ይኖርብናል።
+
+#### &#x1F3C1; ተግዳሮት
+
+**የVIIRS ET (ወይም PET) መረጃን ዳግም ናሙና ወስዶ ወደ 1-km EASE-Grid 2.0 ፕሮጀክሽን የሚቀይር ፋንክሽን ይጻፉ።** ለመጀመር ከዚህ በታች ያለውን የፋንክሽን ፊርማ (function signature) ይጠቀሙ።
+
+```python
+def reproject_viirs(hdf, field, output_path = '', driver = 'MEM'):
+    '''
+    Reprojects a VIIRS ET dataset to the global EASE-Grid 2.0.
+
+    Parameters
+    ----------
+    hdf : py4eos.EOSHDF4
+        The EOSHDF4 instance connected to the VIIRS ET dataset
+    field : str
+        The name of the data variable, e.g., "ET_500m"
+    output_path : str
+        (Optional) The file path, if writing to a file on disk
+    driver : str
+        (Optional) The driver name, defaults to "MEM"
+
+    Returns
+    -------
+    rasterio.io.DatasetWriter
+    '''
+    ...
+```
+
+ይህ ከባድ ችግር ነው! የእኛን መፍትሔ ከዚህ በታች ይመልከቱ።
+
+<<<SEG c42.L23.C4 comment>>>
+<!-- EN
+# First, resample the ET data to 1-km resolution
+-->
+# በመጀመሪያ የET መረጃውን ወደ 1-km ጥራት ዳግም ናሙና እንወስዳለን
+
+<<<SEG c42.L26.C4 comment>>>
+<!-- EN
+# We have to re-create the raster dataset, now at 1-km resolution
+-->
+# የራስተር የመረጃ ስብስቡን አሁን በ1-km ጥራት እንደገና መፍጠር አለብን
+
+<<<SEG c42.L30.C72 comment>>>
+<!-- EN
+# NOTE: Scaling to 1 km
+-->
+# ማሳሰቢያ፦ ወደ 1 km መጠን መቀየር
+
+<<<SEG c42.L33.C4 comment>>>
+<!-- EN
+# Second, project the data onto a global EASE-Grid 2.0
+-->
+# ሁለተኛ፣ መረጃውን ወደ ዓለም አቀፍ EASE-Grid 2.0 ፕሮጀክሽን እንቀይራለን
+
+<<<SEG c42.L43.C29 comment>>>
+<!-- EN
+# Necessary so that missing data is interpolated
+-->
+# የጎደለው መረጃ በኢንተርፖሌሽን እንዲሞላ ይህ ያስፈልጋል
+
+<<<SEG c43 markdown>>>
+<!-- EN
+Let's preview the ET data from the file we opened up earlier.
+-->
+ቀደም ሲል ከከፈትነው ፋይል የET መረጃውን በቅድመ እይታ እንመልከት።
+
+<<<SEG c45 markdown>>>
+<!-- EN
+Looks good! Now we just need to apply this function to every file we downloaded. We can do that with a `for` loop. We use the `tqdm()` function, from the `tqdm` package, to provide a progress bar.
+-->
+ጥሩ ይመስላል! አሁን የሚቀረን ይህንን ፋንክሽን ባወረድነው እያንዳንዱ ፋይል ላይ መተግበር ብቻ ነው። ይህንን በ`for` ሉፕ (loop) ማድረግ እንችላለን። የሂደቱን ደረጃ የሚያሳይ አሞሌ (progress bar) ለማሳየት ከ`tqdm` ፓኬጅ የሚገኘውን `tqdm()` ፋንክሽን እንጠቀማለን።
+
+<<<SEG c46.L3.C0 comment>>>
+<!-- EN
+# Get a list of all the files
+-->
+# የሁሉንም ፋይሎች ሊስት ማግኘት
+
+<<<SEG c46.L10.C4 comment>>>
+<!-- EN
+# Read the date from the filename
+-->
+# ቀኑን ከፋይሉ ስም ማንበብ
+
+<<<SEG c46.L12.C4 comment>>>
+<!-- EN
+# Convert the date to a YYYYMMDD string
+-->
+# ቀኑን ወደ YYYYMMDD ሕብረ ቁምፊ (string) መቀየር
+
+<<<SEG c46.L14.C4 comment>>>
+<!-- EN
+# Read in the input VNP16 granule
+-->
+# የግብዓቱን VNP16 ግራኑል ማንበብ
+
+<<<SEG c46.L16.C4 comment>>>
+<!-- EN
+# Prepare the output filename, project the raster data
+-->
+# የውጤት ፋይሉን ስም ማዘጋጀትና የራስተር መረጃውን ፕሮጀክሽን መቀየር
+
+<<<SEG c46.L22.C4 comment>>>
+<!-- EN
+# Open the GeoTIFF files as xarray Datasets
+-->
+# የGeoTIFF ፋይሎቹን እንደ xarray Dataset መክፈት
+
+<<<SEG c46.L32.C0 comment>>>
+<!-- EN
+# Convert from [mm 8day-1] to [mm day-1]
+-->
+# ከ[mm 8day-1] ወደ [mm day-1] መቀየር
+
+<<<SEG c47 markdown>>>
+<!-- EN
+#### &#x1F3AF; Best Practice
+
+Note that we called `file_list.sort()` above. Why?
+
+It doesn't really matter in this particular case but, in general, **it is often very important to ensure that a list of files is in a certain order before we start processing them.** If the files represent a time series, it may be important to process them in chronological order. Assuming the files have a date string formatted in Year-Month-Day order (e.g., `YYYYMMDD`), another best practice, then a simple call to the file list's `sort()` method will ensure that they are in chronological order.
+
+**To emphasize: When dates in filenames are formatter in Year-Month-Day order (e.g., `YYYYMMDD`), then alphanumeric sorting with the `sort()` function is the same as chronological sorting!**
+-->
+#### &#x1F3AF; ምርጥ ተሞክሮ
+
+ከላይ `file_list.sort()`ን መጥራታችንን ልብ ይበሉ። ለምን?
+
+በዚህ ምሳሌ ብዙም ለውጥ አያመጣም፤ በአጠቃላይ ግን **ፋይሎችን ማቀናበር ከመጀመራችን በፊት የፋይሎቹ ሊስት በተወሰነ ቅደም ተከተል መሆኑን ማረጋገጥ ብዙ ጊዜ እጅግ አስፈላጊ ነው።** ፋይሎቹ የጊዜ ተከታታይ መረጃን የሚወክሉ ከሆነ በጊዜ ቅደም ተከተል ማቀናበራቸው አስፈላጊ ሊሆን ይችላል። ፋይሎቹ በዓመት-ወር-ቀን ቅደም ተከተል የተጻፈ ቀን (ለምሳሌ `YYYYMMDD`) ካላቸው (ይህም ሌላው ምርጥ ተሞክሮ ነው)፣ የፋይል ሊስቱን `sort()` ሜተድ መጥራት ብቻ ፋይሎቹ በጊዜ ቅደም ተከተል መደርደራቸውን ያረጋግጣል።
+
+**በድጋሚ ለማስመር፦ በፋይል ስሞች ውስጥ ያሉ ቀኖች በዓመት-ወር-ቀን ቅደም ተከተል (ለምሳሌ `YYYYMMDD`) ሲጻፉ፣ በ`sort()` ፋንክሽን የሚደረገው የፊደልና የቁጥር (alphanumeric) ድርደራ ከጊዜ ቅደም ተከተል ድርደራ ጋር አንድ ነው!**
+
+<<<SEG c48 markdown>>>
+<!-- EN
+---
+
+## Adding ET data processing to SnakeMake
+
+Now, we need a new Snakemake rule for processing our ET data. Previously, we specified the data directory for VIIRS VNP16 data using the `params` keyword in the `download_data` rule. But multiple rules need to know where our data are stored! Can we avoid duplicating the same `params` across multiple rules?
+
+Yes! There are at least two ways to deal with this situation.
+
+First, because every `Snakefile` is just a superset of Python code, we could re-write each rule that needs `params`:
+
+```
+DIR_MCD12Q1 = "data/MCD12Q1"
+DIR_VNP16A2 = "data/VNP16A2"
+
+rule download_data:
+    params:
+        dir_mcd12q1=DIR_MCD12Q1,
+        dir_vnp16a2=DIR_VNP16A2
+    script:
+        "workflows/download_data.py"
+```
+
+**However, it will be much easier if we create a configuration file to hold our global variables.** A configuration file is a just YAML file with key-value pairs. We can store global variables and any other information that should be used to determine the behavior of our workflows. Here's what our initial configuration file should look like:
+
+```yaml
+inputs:
+  mcd12q1: "data/MCD12Q1"
+  vnp16a2: "data/VNP16A2"
+```
+
+Now, all we have to do is add the configuration file to our `Snakefile`. We can write our new rule to process the ET data, and re-write the rule to download data, as:
+
+```
+configfile: "config.yaml"
+
+rule download_data:
+    script:
+        "workflows/download_data.py"
+        
+rule process_et:
+    output:
+        "data/processed/VNP16_ET_and_PET_mm_day-1.nc4"
+    script:
+        "workflows/process_et.py"
+```
+
+Instead of accessing `snakemake.params` inside our scripts, we now need to access `snakemake.config`. For example, in `download_data.py` we would write:
+
+```python
+earthaccess.download(results_mcd12q1, os.path.dirname(snakemake.config['inputs']['mcd12q1']))
+```
+
+&#x1F449; [**See what we wrote for `process_et.py`.**](https://github.com/OpenClimateScience/M5-Open-Science-for-Crops/blob/main/notebooks/workflows/process_et_v1.py)
+-->
+---
+
+## የET መረጃ ማቀናበርን ወደ SnakeMake ማከል
+
+አሁን የET መረጃችንን ለማቀናበር አዲስ የSnakemake ደንብ ያስፈልገናል። ቀደም ሲል የVIIRS VNP16 መረጃ ፎልደርን በ`download_data` ደንብ ውስጥ `params` በሚለው ቁልፍ ቃል ገልጸነዋል። ነገር ግን መረጃችን የት እንደተቀመጠ ማወቅ የሚያስፈልጋቸው በርካታ ደንቦች አሉ! ተመሳሳይ `params`ን በበርካታ ደንቦች ውስጥ ከመድገም መቆጠብ እንችላለን?
+
+አዎ! ይህንን ሁኔታ ለመፍታት ቢያንስ ሁለት መንገዶች አሉ።
+
+የመጀመሪያው መንገድ፦ እያንዳንዱ `Snakefile` የPython ኮድ ልዕለ-ስብስብ (superset) ብቻ ስለሆነ፣ `params` የሚያስፈልገውን እያንዳንዱን ደንብ እንደሚከተለው እንደገና መጻፍ እንችላለን፦
+
+```
+DIR_MCD12Q1 = "data/MCD12Q1"
+DIR_VNP16A2 = "data/VNP16A2"
+
+rule download_data:
+    params:
+        dir_mcd12q1=DIR_MCD12Q1,
+        dir_vnp16a2=DIR_VNP16A2
+    script:
+        "workflows/download_data.py"
+```
+
+**ሆኖም ዓለም አቀፍ ተለዋዋጮቻችንን የሚይዝ የውቅር ፋይል (configuration file) ብንፈጥር ነገሩ በጣም ይቀልልናል።** የውቅር ፋይል የቁልፍ-እሴት ጥንዶችን የያዘ የYAML ፋይል ብቻ ነው። በውስጡ ዓለም አቀፍ ተለዋዋጮችን እና የሥራ ሂደቶቻችን እንዴት እንደሚሠሩ ለመወሰን የሚያገለግል ማንኛውንም ሌላ መረጃ ማስቀመጥ እንችላለን። የመጀመሪያው የውቅር ፋይላችን ይህን መምሰል አለበት፦
+
+```yaml
+inputs:
+  mcd12q1: "data/MCD12Q1"
+  vnp16a2: "data/VNP16A2"
+```
+
+አሁን ማድረግ ያለብን የውቅር ፋይሉን በ`Snakefile` ውስጥ ማከል ብቻ ነው። የET መረጃን የሚያቀናብረውን አዲሱን ደንብ መጻፍ እና መረጃ የሚያወርደውን ደንብ እንደገና መጻፍ የምንችለው እንዲህ ነው፦
+
+```
+configfile: "config.yaml"
+
+rule download_data:
+    script:
+        "workflows/download_data.py"
+        
+rule process_et:
+    output:
+        "data/processed/VNP16_ET_and_PET_mm_day-1.nc4"
+    script:
+        "workflows/process_et.py"
+```
+
+አሁን በስክሪፕቶቻችን ውስጥ `snakemake.params`ን ከመጠቀም ይልቅ `snakemake.config`ን መጠቀም አለብን። ለምሳሌ በ`download_data.py` ውስጥ እንዲህ እንጽፋለን፦
+
+```python
+earthaccess.download(results_mcd12q1, os.path.dirname(snakemake.config['inputs']['mcd12q1']))
+```
+
+&#x1F449; [**ለ`process_et.py` የጻፍነውን ይመልከቱ።**](https://github.com/OpenClimateScience/M5-Open-Science-for-Crops/blob/main/notebooks/workflows/process_et_v1.py)
+
+<<<SEG c49 markdown>>>
+<!-- EN
+---
+
+## Getting precipitation data from IMERG
+
+Next, let's download [precipitation data from IMERG-Final (link)](https://dx.doi.org/10.5067/GPM/IMERGDF/DAY/07).
+-->
+---
+
+## የዝናብ መረጃን ከIMERG ማግኘት
+
+በመቀጠል [የIMERG-Final የዝናብ መረጃን (ሊንክ)](https://dx.doi.org/10.5067/GPM/IMERGDF/DAY/07) እናውርድ።
+
+<<<SEG c51.L1.C0 comment>>>
+<!-- EN
+# Only download the files once; i.e., if we haven't already downloaded any
+-->
+# ፋይሎቹን አንድ ጊዜ ብቻ እናውርድ፤ ማለትም ገና ምንም ካላወረድን ብቻ
+
+<<<SEG c52 markdown>>>
+<!-- EN
+The IMERG-Final data are in netCDF4 format which, [as we discussed in Module 2,](https://github.com/OpenClimateScience/M2-Computational-Climate-Science) can be handled more easily in Python using `xarray`.
+
+The IMERG-Final data also differ from the MODIS land-cover and VIIRS ET data in that each file represents the entire globe. We'll need to crop each file to our study area. An easy way to do this is to use the `bounds` attribute of our `rasterio` dataset, from earlier. We use `shapely.geometry.Polygon` to represent this bounding box in a way that will be understood by the `rioxarray` package. Recall that `rioxarray` is a package built on top of `xarray` that makes it easier to work with spatial datasets in `xarray`.
+-->
+የIMERG-Final መረጃ በnetCDF4 ቅርጸት የተዘጋጀ ነው፤ [በሞጁል 2 እንደተወያየነው](https://github.com/OpenClimateScience/M2-Computational-Climate-Science) ይህንን ቅርጸት በPython ውስጥ `xarray`ን በመጠቀም በቀላሉ መጠቀም ይቻላል።
+
+የIMERG-Final መረጃ ከMODIS የመሬት ሽፋን እና ከVIIRS ET መረጃ የሚለየው እያንዳንዱ ፋይል መላውን ዓለም በመሸፈኑም ጭምር ነው። ስለዚህ እያንዳንዱን ፋይል በጥናት አካባቢያችን ልክ መቁረጥ ይኖርብናል። ይህንን ለማድረግ ቀላሉ መንገድ ቀደም ሲል ያገኘነውን የ`rasterio` የመረጃ ስብስብ `bounds` አትሪቢዩት (attribute) መጠቀም ነው። ይህንን የወሰን ሳጥን የ`rioxarray` ፓኬጅ በሚረዳው መንገድ ለመግለጽ `shapely.geometry.Polygon`ን እንጠቀማለን። `rioxarray` በ`xarray` ላይ የተገነባና በ`xarray` ውስጥ ቦታዊ (spatial) የመረጃ ስብስቦችን መጠቀም ቀላል የሚያደርግ ፓኬጅ መሆኑን ያስታውሱ።
+
+<<<SEG c53.L1.C0 comment>>>
+<!-- EN
+# Getting the bounds of our VIIRS tile, for clipping other datasets
+-->
+# ሌሎች የመረጃ ስብስቦችን ለመቁረጥ እንዲያገለግሉ የVIIRS ታይላችንን ወሰኖች ማግኘት
+
+<<<SEG c54 markdown>>>
+<!-- EN
+Note that the coordinates of our bounding box are in meters easting or meters northing (see below). This is because the coordinate reference system (CRS) of our ET data is now a global EASE-Grid 2.0. We'll need to make sure our precipitation data are also projected onto this same CRS.
+-->
+የወሰን ሳጥናችን መጋጠሚያዎች በሜትር ወደ ምሥራቅ (easting) ወይም በሜትር ወደ ሰሜን (northing) የተገለጹ መሆናቸውን ልብ ይበሉ (ከዚህ በታች ይመልከቱ)። ይህ የሆነው የET መረጃችን የመጋጠሚያ ማጣቀሻ ሥርዓት (CRS) አሁን ዓለም አቀፉ EASE-Grid 2.0 ስለሆነ ነው። የዝናብ መረጃችንም ወደዚሁ CRS ፕሮጀክሽን መቀየሩን ማረጋገጥ ይኖርብናል።
+
+<<<SEG c56 markdown>>>
+<!-- EN
+We can also save this bounding box's geometry to a file for later use.
+-->
+የዚህን የወሰን ሳጥን ጂኦሜትሪ በኋላ ለመጠቀም በፋይል ማስቀመጥም እንችላለን።
+
+<<<SEG c58 markdown>>>
+<!-- EN
+Remember that when we have `rioxarray` installed, we can access the `.rio` attribute of any `xarray` dataset to use functions that operate on spatial data. For example...
+-->
+`rioxarray` ከተጫነ የማንኛውንም `xarray` የመረጃ ስብስብ `.rio` አትሪቢዩት በመጠቀም በቦታዊ መረጃ ላይ የሚሠሩ ፋንክሽኖችን መጠቀም እንደምንችል ያስታውሱ። ለምሳሌ...
+
+<<<SEG c59.L1.C0 comment>>>
+<!-- EN
+# Just an example
+-->
+# ለምሳሌ ያህል ብቻ
+
+<<<SEG c60 markdown>>>
+<!-- EN
+We're now ready to process the precipitation data from IMERG-Final. Because each IMERG-Final dataset can be opened as an `xarray.Dataset`, our processing takes the form of a series of steps, each one executed by calling a method on the `xarray.Dataset`.
+
+1. First, we need to get the dimensions of the `precipitation` DataArray ordered by time, latitude, and longitude. We can do this by calling [the `transpose()` method of a Dataset.](https://docs.xarray.dev/en/stable/generated/xarray.Dataset.transpose.html)
+2. Next, we need to assign a coordinate reference system (CRS) and tell `xarray` which dimensions correspond to the X and Y coordinate axes of the CRS. We do this with `write_crs()` and `set_spatial_dims()`, respectively. Note that we have to add `.rio` to the beginning of each of these because these functions are part of `rioxarray`.
+3. Then, we're ready to project the data to a global EASE-Grid 2.0 (EPSG code 6933). For file size considerations, we'll resample them at 9-km resolution. This is done with the `reproject()` method, another `rioxarray` function.
+4. Finally, we're ready to clip the projected data to the bounds (`bounds`) of our study area using the `clip()` method, another `rioxarray` function.
+
+Note that we wrote a `for` loop again, to process each file. We place each projected and clipped dataset into a Python list to store it.
+-->
+አሁን የIMERG-Final የዝናብ መረጃን ለማቀናበር ዝግጁ ነን። እያንዳንዱ የIMERG-Final የመረጃ ስብስብ እንደ `xarray.Dataset` ሊከፈት ስለሚችል፣ የማቀናበሩ ሥራ ተከታታይ ደረጃዎችን ያቀፈ ነው፤ እያንዳንዱ ደረጃ የሚከናወነው በ`xarray.Dataset` ላይ አንድ ሜተድ በመጥራት ነው።
+
+1. በመጀመሪያ የ`precipitation` DataArray ልኬቶች (dimensions) በጊዜ፣ በኬክሮስ እና በኬንትሮስ ቅደም ተከተል እንዲሆኑ ማድረግ አለብን። ይህንን [የDataset `transpose()` ሜተድን](https://docs.xarray.dev/en/stable/generated/xarray.Dataset.transpose.html) በመጥራት ማድረግ እንችላለን።
+2. በመቀጠል የመጋጠሚያ ማጣቀሻ ሥርዓት (CRS) መመደብና የትኞቹ ልኬቶች ከCRSው የX እና የY መጋጠሚያ ዘንጎች ጋር እንደሚዛመዱ ለ`xarray` መንገር አለብን። ይህንን በቅደም ተከተል በ`write_crs()` እና በ`set_spatial_dims()` እናደርጋለን። እነዚህ ፋንክሽኖች የ`rioxarray` አካል ስለሆኑ በእያንዳንዳቸው መጀመሪያ ላይ `.rio` ማከል እንዳለብን ልብ ይበሉ።
+3. ከዚያም መረጃውን ወደ ዓለም አቀፍ EASE-Grid 2.0 (የEPSG ኮድ 6933) ፕሮጀክሽን ለመቀየር ዝግጁ ነን። የፋይል መጠንን ከግምት በማስገባት መረጃውን በ9-km ጥራት ዳግም ናሙና እንወስዳለን። ይህ የሚከናወነው ሌላው የ`rioxarray` ፋንክሽን በሆነው በ`reproject()` ሜተድ ነው።
+4. በመጨረሻም ሌላውን የ`rioxarray` ፋንክሽን፣ የ`clip()` ሜተድን፣ በመጠቀም ፕሮጀክሽኑ የተቀየረውን መረጃ በጥናት አካባቢያችን ወሰኖች (`bounds`) ልክ እንቆርጣለን።
+
+እያንዳንዱን ፋይል ለማቀናበር እንደገና `for` ሉፕ መጻፋችንን ልብ ይበሉ። ፕሮጀክሽኑ የተቀየረውንና የተቆረጠውን እያንዳንዱን የመረጃ ስብስብ በPython ሊስት ውስጥ እናስቀምጣለን።
+
+<<<SEG c61.L1.C0 comment>>>
+<!-- EN
+# NOTE: This may take up to 10 minutes to complete for 1 year's worth of data
+-->
+# ማሳሰቢያ፦ ለ1 ዓመት መረጃ ይህ እስከ 10 ደቂቃ ሊወስድ ይችላል
+
+<<<SEG c61.L9.C4 comment>>>
+<!-- EN
+# Anytime we use the .rio attribute, we must have rioxarray installed
+-->
+# የ.rio አትሪቢዩትን በተጠቀምን ቁጥር rioxarray ተጭኖ መኖር አለበት
+
+<<<SEG c62 markdown>>>
+<!-- EN
+#### &#x1F3AF; Best Practice
+
+Note that, again, we called `sort()` on the file list, `file_list`. Here, this is essential, because we want the datasets that are put into `stack` to be in chronological order!
+
+**As we've seen before, we can combine all of these separate datasets into a single `xarray.Dataset` using the `concat()` method.**
+-->
+#### &#x1F3AF; ምርጥ ተሞክሮ
+
+እዚህም በፋይል ሊስቱ `file_list` ላይ `sort()`ን እንደገና መጥራታችንን ልብ ይበሉ። እዚህ ላይ ይህ ግዴታ ነው፤ ምክንያቱም ወደ `stack` የሚገቡት የመረጃ ስብስቦች በጊዜ ቅደም ተከተል እንዲሆኑ እንፈልጋለን!
+
+**ቀደም ሲል እንዳየነው፣ እነዚህን ሁሉ የተለያዩ የመረጃ ስብስቦች `concat()` ሜተድን በመጠቀም ወደ አንድ `xarray.Dataset` ማጣመር እንችላለን።**
+
+<<<SEG c64 markdown>>>
+<!-- EN
+---
+
+## Packaging derived data products
+
+`ds_precip` only exists in our computer's memory. Let's not forget to write the dataset to disk! This is another things that's easy to do with `xarray` and, if we write the data to a netCDF4 file, all of the attributes and other metadata will be automatically saved as well!
+-->
+---
+
+## የተዘጋጁ (derived) የመረጃ ምርቶችን ማሸግ
+
+`ds_precip` የሚገኘው በኮምፒውተራችን ማኅደረ ትውስታ (memory) ውስጥ ብቻ ነው። የመረጃ ስብስቡን ወደ ዲስክ መጻፍ እንዳንረሳ! ይህም በ`xarray` በቀላሉ ሊሠራ የሚችል ሌላ ነገር ነው፤ መረጃውን ወደ netCDF4 ፋይል ከጻፍነው ደግሞ ሁሉም አትሪቢዩቶችና ሌሎች ሜታዳታዎች (metadata) አብረው በራስ-ሰር ይቀመጣሉ!
+
+<<<SEG c66 markdown>>>
+<!-- EN
+I chose to put the units of precipitation (mm per hour) in our filename but, if I had forgotten to do that, note that it is stored as an attribute of the `precipitation` data.
+-->
+የዝናቡን መለኪያ አሃድ (mm በሰዓት) በፋይሉ ስም ውስጥ ለማካተት መርጫለሁ፤ ይህንን ማድረግ ብረሳ እንኳ መለኪያ አሃዱ የ`precipitation` መረጃ አትሪቢዩት ሆኖ መቀመጡን ልብ ይበሉ።
+
+<<<SEG c68 markdown>>>
+<!-- EN
+---
+
+## Adding precipitation data processing to Snakemake
+
+We need to add the following to `download_data.py`:
+
+```python
+# download_data.py
+results_imerg = earthaccess.search_data(
+    short_name = 'GPM_3IMERGDF',
+    temporal = TIME_PERIOD)
+earthaccess.download(results_imerg, snakemake.config['inputs']['imerg'])
+```
+
+And we also need to add the corresponding directory for IMERG-Final data to our configuration file:
+
+```yaml
+# config.yaml
+inputs:
+  mcd12q1: "data/MCD12Q1"
+  vnp16a2: "data/VNP16A2"
+  imerg: "data/IMERG"
+```
+
+To process the precipitation data, we have to know the bounds of our projected ET data. Above, we obtained the bounds from a single output ET raster file; hence, processing the precipitation data requires that the ET and PET data are processed first. To link these rules, in order, in Snakemake, we can make our rule for precipitation data depend on an input file that corresponds to the output file from our rule for ET data:
+
+```
+# Snakefile
+rule process_et:
+    output:
+        "data/processed/bounds.geojson",
+        "data/processed/VNP16_ET_and_PET_mm_day-1.nc4"
+    script:
+        "workflows/process_et.py"
+
+rule process_precip:
+    input:
+        "data/processed/bounds.geojson"
+    output:
+        "data/processed/IMERG_precip_mm_day-1_for_study_area.nc4"
+    script:
+        "workflows/process_precip.py"
+```
+
+Because the `process_precip` rule depends on `"data/processed/bounds.geojson"` as an input file, this rule won't be executed unless that file exists, which ensures that the `process_et` rule will be run first. In our `process_et.py` file, of course, we need to export that GeoJSON file:
+
+```python
+# process_et.py
+bb = et.bounds
+bounds = Polygon([
+    (bb.left, bb.bottom),
+    (bb.left, bb.top),
+    (bb.right, bb.top),
+    (bb.right, bb.bottom)
+])
+with open(snakemake.output[0], 'w') as file:
+    json.dump(shapely.to_geojson(bounds), file)
+```
+
+And in `process_precip.py`, we need to read that file in:
+
+```python
+# process_precip.py
+with open(snakemake.input[0], 'r') as file:
+    bounds = shapely.from_geojson(json.load(file))
+```
+
+#### &#x1F6A9; <span style="color:red">Pay Attention</red>
+
+Note that our `process_et` rule now has two output files. It's very important to make sure there is a comma separating the two filenames! Also, in out `process_et.py` Python file, we now need to be careful to distinguish between `snakemake.output[0]` and `snakemake.output[1]`.
+
+&#x1F449; [**See what we wrote for `process_precip.py`.**](https://github.com/OpenClimateScience/M5-Open-Science-for-Crops/blob/main/notebooks/workflows/process_precip.py)
+-->
+---
+
+## የዝናብ መረጃ ማቀናበርን ወደ Snakemake ማከል
+
+የሚከተለውን ወደ `download_data.py` ማከል አለብን፦
+
+```python
+# download_data.py
+results_imerg = earthaccess.search_data(
+    short_name = 'GPM_3IMERGDF',
+    temporal = TIME_PERIOD)
+earthaccess.download(results_imerg, snakemake.config['inputs']['imerg'])
+```
+
+እንዲሁም ለIMERG-Final መረጃ የሚሆነውን ፎልደር ወደ ውቅር ፋይላችን ማከል ያስፈልገናል፦
+
+```yaml
+# config.yaml
+inputs:
+  mcd12q1: "data/MCD12Q1"
+  vnp16a2: "data/VNP16A2"
+  imerg: "data/IMERG"
+```
+
+የዝናብ መረጃውን ለማቀናበር ፕሮጀክሽኑ የተቀየረውን የET መረጃችንን ወሰኖች ማወቅ አለብን። ከላይ ወሰኖቹን ያገኘነው ከአንድ የET ውጤት ራስተር ፋይል ነው፤ ስለዚህ የዝናብ መረጃውን ከማቀናበራችን በፊት የET እና የPET መረጃ መቀናበር አለበት። እነዚህን ደንቦች በትክክለኛው ቅደም ተከተል በSnakemake ውስጥ ለማገናኘት፣ የዝናብ መረጃ ደንባችንን ከET መረጃ ደንባችን የውጤት ፋይል ጋር በሚዛመድ የግብዓት ፋይል ላይ ጥገኛ ማድረግ እንችላለን፦
+
+```
+# Snakefile
+rule process_et:
+    output:
+        "data/processed/bounds.geojson",
+        "data/processed/VNP16_ET_and_PET_mm_day-1.nc4"
+    script:
+        "workflows/process_et.py"
+
+rule process_precip:
+    input:
+        "data/processed/bounds.geojson"
+    output:
+        "data/processed/IMERG_precip_mm_day-1_for_study_area.nc4"
+    script:
+        "workflows/process_precip.py"
+```
+
+የ`process_precip` ደንብ `"data/processed/bounds.geojson"`ን እንደ ግብዓት ፋይል ስለሚፈልግ፣ ያ ፋይል እስካልተገኘ ድረስ ይህ ደንብ አይፈጸምም፤ ይህም የ`process_et` ደንብ ቀድሞ መፈጸሙን ያረጋግጣል። እርግጥ ነው፣ በ`process_et.py` ፋይላችን ውስጥ ያንን የGeoJSON ፋይል መፍጠር (export ማድረግ) አለብን፦
+
+```python
+# process_et.py
+bb = et.bounds
+bounds = Polygon([
+    (bb.left, bb.bottom),
+    (bb.left, bb.top),
+    (bb.right, bb.top),
+    (bb.right, bb.bottom)
+])
+with open(snakemake.output[0], 'w') as file:
+    json.dump(shapely.to_geojson(bounds), file)
+```
+
+በ`process_precip.py` ውስጥ ደግሞ ያንን ፋይል ማንበብ አለብን፦
+
+```python
+# process_precip.py
+with open(snakemake.input[0], 'r') as file:
+    bounds = shapely.from_geojson(json.load(file))
+```
+
+#### &#x1F6A9; <span style="color:red">ልብ ይበሉ</red>
+
+የ`process_et` ደንባችን አሁን ሁለት የውጤት ፋይሎች እንዳሉት ልብ ይበሉ። ሁለቱን የፋይል ስሞች የሚለይ ኮማ መኖሩን ማረጋገጥ በጣም አስፈላጊ ነው! እንዲሁም በ`process_et.py` የPython ፋይላችን ውስጥ `snakemake.output[0]`ን እና `snakemake.output[1]`ን በጥንቃቄ መለየት ይኖርብናል።
+
+&#x1F449; [**ለ`process_precip.py` የጻፍነውን ይመልከቱ።**](https://github.com/OpenClimateScience/M5-Open-Science-for-Crops/blob/main/notebooks/workflows/process_precip.py)

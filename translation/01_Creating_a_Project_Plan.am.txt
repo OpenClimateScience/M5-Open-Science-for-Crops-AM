@@ -1,0 +1,125 @@
+<<<SEG c0 markdown>>>
+<!-- EN
+# M5.1 - Creating a Project Plan
+
+*Part of:* [**Open Climate Science for Crops & Crop Conditions**](https://github.com/OpenClimateScience/M5-Open-Science-for-Crops)
+-->
+# M5.1 - የፕሮጀክት ዕቅድ ማዘጋጀት
+
+*የሞጁሉ አካል፦* [**ክፍት የአየር ንብረት ሳይንስ ለሰብሎችና ለሰብል ሁኔታዎች**](https://github.com/OpenClimateScience/M5-Open-Science-for-Crops)
+
+<<<SEG c1 markdown>>>
+<!-- EN
+## Introduction
+
+In this module, we'll learn how to create research software that can be easily installed and executed on someone else's computer, enabling someone to reproduce our scientific results. We've seen two other ways of doing this, in Modules 3 and 4. We've discussed how, in order to reproduce results from a computational project:
+
+- Our **software environment** must be the same,
+- We need to have the **same versions of packages** installed,
+- And we need to **run the same code** on the **same data.**
+
+Getting access to the code and data that someone used to generate a result depends on whether that person is adhering to Open Science principles. They should have shared their code and data, in repositories with a unique and persistent identifier (e.g., a DOI), along with an open license.
+
+### Workflow management
+
+How do we make sure our **software environment** is set up the same way? We use an environment manager to create a virtual environment: a unique Python installation for our project. We can then use a **package manager** to simplify the installation of Python packages and to verify the version of each package.
+
+**In this lesson, we'll introduce a third consideration for reproducible scientific software projects: Workflow management.** Because there can be a lot of data to process and potentially many steps in our reproducible scientific analysis, we want to make it as easy as possible for someone to reproduce our results. Ideally, they might run an executable ("double-click" a file) that does everything from downloading the data to making the final plot, for example. Workflow management tools are like this. **If we compare the environment, package, and workflow management tools we've seen in each Module so far, we might make a table:**
+
+| Module   | Environment manager | Package manager | Workflow management|
+|:---------|:--------------------|:----------------|:-------------------|
+| Module 3 | `virtualenv`        | `pip`           | None               |
+| Module 4 | `mamba`             | `mamba`         | None               |
+| Module 5 | Pixi                | Pixi            | Snakemake          |
+
+Workflow management can represent a complex workflow as a series of steps. The steps can be run independently or all at once using one or more simple commands. The individual steps should include accessing or creating data, analyzing the data, and producing decision-ready outputs like tables or figures. It's how we ["turn raw data into scientific knoweldge."](https://doi.org/10.1038/d41586-019-02619-z)
+
+### An example analysis
+
+**In this lesson, we'll compute the Water Requirement Satisfaction Index (WRSI),** an estimate of how much of the plant's water needs have been satisfied. Low values would indicate the plant is water stressed. The WRSI is not a cutting-edge index for studying crop conditions but it is a moderately complex, iterative algorithm. It will serve as a good example for the kinds of scientific workflows that we hope to produce in our careers. By implementing the WRSI, we'll explore best practices for reproducible software, including:
+
+- Connect input data files to output (processed) data files and explicitly indicate their relationship.
+- Cite scientific datasets and justify fixed values, like coefficients, in a way that is transparent and understandable to outside users.
+- Enable outside users to run our entire scientific workflow with a single command.
+-->
+## መግቢያ
+
+በዚህ ሞጁል፣ በሌላ ሰው ኮምፒውተር ላይ በቀላሉ ሊጫንና ሊሠራ የሚችል የምርምር ሶፍትዌር እንዴት እንደምንፈጥር እንማራለን፤ እንዲህ ያለው ሶፍትዌር ሌሎች ሰዎች ሳይንሳዊ ውጤቶቻችንን እንዲደግሙ ያስችላቸዋል። ይህንን ለማድረግ የሚያስችሉ ሌሎች ሁለት መንገዶችን በሞጁል 3 እና 4 አይተናል። ከኮምፒውተር ስሌት ላይ የተመሠረተ ፕሮጀክትን ውጤቶች ለመድገም የሚከተሉት እንደሚያስፈልጉ ተወያይተናል፦
+
+- የ**ሶፍትዌር አካባቢያችን (software environment)** አንድ ዓይነት መሆን አለበት፤
+- **ተመሳሳይ የፓኬጆች ስሪቶች** ተጭነው መገኘት አለባቸው፤
+- እንዲሁም በ**ተመሳሳዩ መረጃ** ላይ **ተመሳሳዩን ኮድ ማስኬድ** አለብን።
+
+አንድ ሰው ውጤቱን ለማግኘት የተጠቀመበትን ኮድና መረጃ ማግኘት መቻላችን፣ ያ ሰው የክፍት ሳይንስ መርሆዎችን በመከተሉ ላይ የተመሠረተ ነው። ኮዱንና መረጃውን ልዩና ቋሚ መለያ (ለምሳሌ DOI) ባላቸው ሪፖዚተሪዎች (repositories) ውስጥ፣ ከክፍት ፈቃድ (open license) ጋር ማጋራት ይኖርበታል።
+
+### የሥራ ሂደት አስተዳደር (workflow management)
+
+የ**ሶፍትዌር አካባቢያችን** በተመሳሳይ መንገድ መዋቀሩን እንዴት እናረጋግጣለን? የአካባቢ አስተዳዳሪ (environment manager) በመጠቀም ምናባዊ አካባቢ (virtual environment)፣ ማለትም ለፕሮጀክታችን ብቻ የሚያገለግል የተለየ የPython ጭነት፣ እንፈጥራለን። ከዚያም የPython ፓኬጆችን መጫን ለማቅለልና የእያንዳንዱን ፓኬጅ ስሪት ለማረጋገጥ **የፓኬጅ አስተዳዳሪ (package manager)** መጠቀም እንችላለን።
+
+**በዚህ ትምህርት፣ ሊደገሙ ለሚችሉ ሳይንሳዊ የሶፍትዌር ፕሮጀክቶች ሦስተኛ ጉዳይ እናስተዋውቃለን፦ የሥራ ሂደት አስተዳደር።** የምናቀናብረው መረጃ ብዙ ሊሆን ስለሚችል፣ ሊደገም የሚችለው ሳይንሳዊ ትንተናችንም በርካታ ደረጃዎች ሊኖሩት ስለሚችል፣ ሌሎች ሰዎች ውጤታችንን በተቻለ መጠን በቀላሉ እንዲደግሙ ማድረግ እንፈልጋለን። ለምሳሌ፣ መረጃውን ከማውረድ ጀምሮ የመጨረሻውን ግራፍ እስከ መሥራት ድረስ ሁሉንም ነገር የሚያከናውን አንድ ተፈጻሚ ፋይል (executable) ማስኬድ (ፋይሉን «ሁለቴ ጠቅ ማድረግ») ብቻ ቢበቃቸው ተመራጭ ነው። የሥራ ሂደት አስተዳደር መሣሪያዎች የሚሠሩት በዚህ መልኩ ነው። **እስካሁን በየሞጁሉ ያየናቸውን የአካባቢ፣ የፓኬጅ እና የሥራ ሂደት አስተዳደር መሣሪያዎች ብናነጻጽር፣ የሚከተለውን ሠንጠረዥ ማዘጋጀት እንችላለን፦**
+
+| ሞጁል   | የአካባቢ አስተዳዳሪ | የፓኬጅ አስተዳዳሪ | የሥራ ሂደት አስተዳደር |
+|:---------|:--------------------|:----------------|:-------------------|
+| ሞጁል 3 | `virtualenv`        | `pip`           | የለም               |
+| ሞጁል 4 | `mamba`             | `mamba`         | የለም               |
+| ሞጁል 5 | Pixi                | Pixi            | Snakemake          |
+
+የሥራ ሂደት አስተዳደር ውስብስብ የሆነን የሥራ ሂደት እንደ ተከታታይ ደረጃዎች አድርጎ ማቅረብ ይችላል። ደረጃዎቹን አንድ ወይም ከዚያ በላይ ቀላል ትዕዛዞችን በመጠቀም ለየብቻቸው ወይም ሁሉንም በአንድ ጊዜ ማስኬድ ይቻላል። ደረጃዎቹ መረጃ ማግኘትን ወይም መፍጠርን፣ መረጃውን መተንተንን፣ እንዲሁም ለውሳኔ አሰጣጥ ዝግጁ የሆኑ ውጤቶችን (ለምሳሌ ሠንጠረዦችን ወይም ምስሎችን) ማዘጋጀትን ማካተት አለባቸው። [«ጥሬ መረጃን ወደ ሳይንሳዊ ዕውቀት የምንቀይረው»](https://doi.org/10.1038/d41586-019-02619-z) በዚህ መንገድ ነው።
+
+### የምሳሌ ትንተና
+
+**በዚህ ትምህርት የውሃ ፍላጎት እርካታ መለኪያን (Water Requirement Satisfaction Index, WRSI) እናሰላለን።** ይህ መለኪያ ተክሉ ከሚያስፈልገው ውሃ ምን ያህሉ እንደተሟላለት የሚያሳይ ግምት ነው። ዝቅተኛ እሴቶች ተክሉ የውሃ እጥረት ጫና (water stress) ውስጥ መሆኑን ያመለክታሉ። WRSI የሰብል ሁኔታን ለማጥናት የሚያገለግል የቅርብ ጊዜ ዘመናዊ መለኪያ አይደለም፤ ነገር ግን በመጠኑ ውስብስብ የሆነና በድግግሞሽ (iterative) የሚሠራ ስልተ ቀመር (algorithm) ነው። በሙያ ዘመናችን ልናዘጋጃቸው ለምንመኛቸው ዓይነት ሳይንሳዊ የሥራ ሂደቶች ጥሩ ምሳሌ ይሆነናል። WRSIን በመተግበር ሊደገም ለሚችል ሶፍትዌር የሚጠቅሙ ምርጥ ተሞክሮዎችን እንዳስሳለን፤ ከእነዚህም መካከል፦
+
+- የግብዓት የመረጃ ፋይሎችን ከውጤት (የተቀናበሩ) የመረጃ ፋይሎች ጋር ማገናኘትና ግንኙነታቸውን በግልጽ ማመልከት።
+- ሳይንሳዊ የመረጃ ስብስቦችን በዋቢነት መጥቀስ፣ እንዲሁም እንደ ኮፊሸንቶች (coefficients) ያሉ ቋሚ እሴቶችን የውጭ ተጠቃሚዎች በግልጽ ሊረዱት በሚችሉት መንገድ ማስረዳት።
+- የውጭ ተጠቃሚዎች ሙሉውን ሳይንሳዊ የሥራ ሂደታችንን በአንድ ትዕዛዝ እንዲያስኬዱ ማስቻል።
+
+<<<SEG c2 markdown>>>
+<!-- EN
+## Planning our software project
+
+There are two key skills in software developent that novice computer scientists are introduce to early on: **Abstraction and Decomposition.** These concepts are also extremely useful for scientists that write research code.
+
+- **Abstraction** means representing only what is essential about a workflow or a system.
+- **Decomposition** means breaking down a complex workflow (or system) into a series of ordered, connected steps (or parts).
+
+[Valerie Shute and co-authors describe how these two skills are key to "computational thinking"](https://doi.org/10.1016/j.edurev.2017.09.003) and, therefore, key to computational science.
+
+We'll practice both of these with the WRSI, [which is described in detail in this README prepared by one of its original authors.](https://iridl.ldeo.columbia.edu/documentation/usgs/adds/wrsi/.WRSI_readme.pdf) **How can we break down the WRSI into a series of steps that we can implement in Python?**
+
+#### &#x1F3C1; Challenge
+
+If you're interested in crop conditions and computing water balances from remote sensing data, this is a great opportunity to challenge yourself. Read about the WRSI (the README, linked above, is probably the only resource you need) and write down how you would go about implementing the WRSI in Python, based on everything we've learned in the previous modules. You don't need to reproduce the equations involved; rather, think about what data are needed and what the outcome of each step is going to be.
+-->
+## የሶፍትዌር ፕሮጀክታችንን ማቀድ
+
+ጀማሪ የኮምፒውተር ሳይንቲስቶች ገና ከመጀመሪያው የሚተዋወቋቸው ሁለት ቁልፍ የሶፍትዌር ልማት ክህሎቶች አሉ፦ **ረቂቅነት (abstraction) እና ክፍፍል (decomposition)።** እነዚህ ጽንሰ-ሐሳቦች የምርምር ኮድ ለሚጽፉ ሳይንቲስቶችም እጅግ ጠቃሚ ናቸው።
+
+- **ረቂቅነት** ማለት ስለ አንድ የሥራ ሂደት ወይም ሥርዓት አስፈላጊ የሆነውን ብቻ መወከል ማለት ነው።
+- **ክፍፍል** ማለት ውስብስብ የሆነን የሥራ ሂደት (ወይም ሥርዓት) በቅደም ተከተል ወደተቀመጡና እርስ በርስ ወደተያያዙ ደረጃዎች (ወይም ክፍሎች) መከፋፈል ማለት ነው።
+
+[Valerie Shute እና ተባባሪ ደራሲዎቿ እነዚህ ሁለት ክህሎቶች ለ«ኮምፒውቴሽናል አስተሳሰብ» (computational thinking) ምን ያህል ቁልፍ እንደሆኑ ይገልጻሉ](https://doi.org/10.1016/j.edurev.2017.09.003)፤ በመሆኑም ለኮምፒውቴሽናል ሳይንስም ቁልፍ ናቸው።
+
+ሁለቱንም ክህሎቶች በWRSI ላይ እንለማመዳለን። [WRSI ከመጀመሪያዎቹ አዘጋጆቹ አንዱ ባዘጋጀው በዚህ README ውስጥ በዝርዝር ተገልጿል።](https://iridl.ldeo.columbia.edu/documentation/usgs/adds/wrsi/.WRSI_readme.pdf) **WRSIን በPython ልንተገብራቸው ወደምንችላቸው ተከታታይ ደረጃዎች እንዴት መከፋፈል እንችላለን?**
+
+#### &#x1F3C1; ተግዳሮት
+
+የሰብል ሁኔታ እና ከርቀት ዳሰሳ (remote sensing) መረጃ የውሃ ሚዛንን (water budget) ማስላት የሚስብዎት ከሆነ፣ ራስዎን ለመፈተን ይህ ጥሩ አጋጣሚ ነው። ስለ WRSI ያንብቡ (ከላይ የተያያዘው README ምናልባት የሚያስፈልግዎ ብቸኛው ምንጭ ነው)። ከዚያም በቀደሙት ሞጁሎች በተማርነው ሁሉ ላይ በመመሥረት WRSIን በPython እንዴት እንደሚተገብሩት ይጻፉ። የሚመለከታቸውን ቀመሮች እንደገና መጻፍ አያስፈልግዎትም፤ ይልቁንም ምን ዓይነት መረጃ እንደሚያስፈልግና የእያንዳንዱ ደረጃ ውጤት ምን እንደሚሆን ያስቡ።
+
+<<<SEG c3 markdown>>>
+<!-- EN
+**This is what we came up with, the steps involved in calculating the WRSI:**
+
+1. **Calculate potential evapotranspiration (PET),** or the amount of energy available to vaporize water. The fraction of this energy that is consumed to vaporize water is the actual evapotranspiration (AET). We'll obtain consistent, weekly estimates of both PET and AET from NASA's VIIRS VNP16 product, which uses the same algorithm as MODIS MOD16 [(recall that we used these data in Module 3)](https://github.com/OpenClimateScience/M3-Open-Science-for-Water-Resources).
+2. **Define the available soil water.** We can calculate soil water (mm) if we know the **volumetric water content (VWC)** and the **rooting depth.** We'll approximate VWC based on a simplified, annual water balance. We'll use representative rooting depths from the Food and Agriculture Organization (FAO).
+3. **Calculate the critical soil water level.** This is the amount of water that is *more than enough* to satisfy the crop. It is also the minimum amount of water required to ensure that all of the available energy to vaporize water (i.e., PET) is used. We'll compute this based on the soil water-holding capacity and other coefficients defined by the FAO.
+4. **Calculate the plant available water (PAW);** this is the amount of water the plant can actually use and it is determined by the water balance. We'll have to compute the available soil water at each time step, then add the precipitation (if any), to compute the new PAW at each time step. We'll use precipitation data from NASA.
+5. **Compute the WRSI for the given time step.**
+-->
+**እኛ የደረስንበት መልስ ይህ ነው፤ WRSIን ለማስላት የሚያስፈልጉት ደረጃዎች፦**
+
+1. **ሊኖር የሚችለውን ትነትና የዕፅዋት ትንፋሽ (potential evapotranspiration, PET) ማስላት፤** ይህም ውሃን ወደ እንፋሎት ለመቀየር የሚገኘው የኃይል መጠን ነው። ከዚህ ኃይል ውስጥ ውሃን ለማትነን የሚውለው ክፍል ትክክለኛው ትነትና የዕፅዋት ትንፋሽ (actual evapotranspiration, AET) ይባላል። ወጥነት ያላቸውን ሳምንታዊ የPET እና የAET ግምቶች ከNASA የVIIRS VNP16 ምርት እናገኛለን፤ ይህ ምርት ከMODIS MOD16 ጋር አንድ ዓይነት ስልተ ቀመር ይጠቀማል [(እነዚህን መረጃዎች በሞጁል 3 እንደተጠቀምን ያስታውሱ)](https://github.com/OpenClimateScience/M3-Open-Science-for-Water-Resources)።
+2. **የሚገኘውን የአፈር ውሃ መወሰን።** **መጠነ-ይዘታዊ የውሃ ይዘቱን (volumetric water content, VWC)** እና **የሥር ጥልቀቱን (rooting depth)** ካወቅን የአፈር ውሃን (mm) ማስላት እንችላለን። VWCን ቀለል ባለ ዓመታዊ የውሃ ሚዛን ላይ ተመሥርተን እንገምታለን። የሥር ጥልቀትን በተመለከተ ደግሞ ከምግብና እርሻ ድርጅት (Food and Agriculture Organization, FAO) የተገኙ ወካይ እሴቶችን እንጠቀማለን።
+3. **ወሳኙን የአፈር ውሃ መጠን ማስላት።** ይህ ሰብሉን ለማርካት *ከበቂ በላይ* የሆነው የውሃ መጠን ነው። እንዲሁም ውሃን ለማትነን የሚገኘው ኃይል በሙሉ (ማለትም PET) ጥቅም ላይ መዋሉን ለማረጋገጥ የሚያስፈልገው ዝቅተኛው የውሃ መጠን ነው። ይህንን የምናሰላው በአፈሩ ውሃ የመያዝ አቅም እና FAO በወሰናቸው ሌሎች ኮፊሸንቶች ላይ ተመሥርተን ነው።
+4. **ለተክሉ የሚገኘውን ውሃ (plant available water, PAW) ማስላት፤** ይህ ተክሉ በእርግጥ ሊጠቀምበት የሚችለው የውሃ መጠን ሲሆን የሚወሰነውም በውሃ ሚዛኑ ነው። በእያንዳንዱ የጊዜ ደረጃ (time step) አዲሱን PAW ለማግኘት፣ በዚያ የጊዜ ደረጃ የሚገኘውን የአፈር ውሃ አስልተን የዝናብ መጠኑን (ካለ) መደመር ይኖርብናል። ከNASA የተገኘ የዝናብ (precipitation) መረጃ እንጠቀማለን።
+5. **ለተሰጠው የጊዜ ደረጃ WRSIን ማስላት።**

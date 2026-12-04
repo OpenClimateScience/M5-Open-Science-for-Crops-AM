@@ -1,0 +1,18 @@
+{
+  "01_Creating_a_Project_Plan": {
+    "en": "en/notebooks/01_Creating_a_Project_Plan.ipynb",
+    "am": "notebooks/01_Creating_a_Project_Plan_AM.ipynb"
+  },
+  "02_Creating_a_Reproducible_Research_Environment": {
+    "en": "en/notebooks/02_Creating_a_Reproducible_Research_Environment.ipynb",
+    "am": "notebooks/02_Creating_a_Reproducible_Research_Environment_AM.ipynb"
+  },
+  "03_Setting_Up_Data_Processing_Workflows": {
+    "en": "en/notebooks/03_Setting_Up_Data_Processing_Workflows.ipynb",
+    "am": "notebooks/03_Setting_Up_Data_Processing_Workflows_AM.ipynb"
+  },
+  "04_Writing_a_Transparent_Algorithm": {
+    "en": "en/notebooks/04_Writing_a_Transparent_Algorithm.ipynb",
+    "am": "notebooks/04_Writing_a_Transparent_Algorithm_AM.ipynb"
+  }
+}
